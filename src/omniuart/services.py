@@ -385,7 +385,8 @@ class FuzzingService:
         if real_port:
             assert port is not None
             baud = baudrate or spec.serial_config.baudrate
-            transport, target = HardwareSerialTransport(port=port, baudrate=baud), f"{port} ({baud} bps)"
+            transport = HardwareSerialTransport(port=port, baudrate=baud, serial_config=spec.serial_config)
+            target = f"{port} ({baud} bps)"
         else:
             transport, target = VirtualTransport(spec, latency_ms=1.0), "virtual simulator"
         try:

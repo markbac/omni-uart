@@ -96,14 +96,14 @@ Runs a 50-vector mutation campaign built from the protocol. Each command gets a 
 | Outcome | Meaning |
 | :--- | :--- |
 | `ACCEPTED` | A valid request was answered with a valid response. |
-| `CORRECTLY_REJECTED` | An invalid request was ignored and the device still answered a valid probe afterwards. |
+| `CORRECTLY_REJECTED` | An invalid request was ignored, or refused with a declared error reply, and the device still answered a valid probe afterwards. |
 | `UNEXPECTEDLY_ACCEPTED` | An invalid request was answered as if it were valid. |
 | `MALFORMED_RESPONSE` | The device sent bytes that do not decode as a valid response. |
 | `TIMEOUT` | A valid request received no response. |
 | `HANG` | The device stopped answering valid requests after this vector. |
 | `TRANSPORT_ERROR` | The transport failed while writing or reading. |
 
-The protocol schema defines no error frames, so staying silent is how a device rejects an invalid request. The command exits with status 0 only when every vector was handled correctly (`ACCEPTED` or `CORRECTLY_REJECTED`), and 1 otherwise.
+A device rejects an invalid request by staying silent or by sending one of the protocol's `error_replies` (a NAK). Declare those replies in the protocol, otherwise a NAK is reported as `MALFORMED_RESPONSE`. A serial port is opened with the protocol's byte size, parity, stop bits and flow control. The command exits with status 0 only when every vector was handled correctly (`ACCEPTED` or `CORRECTLY_REJECTED`), and 1 otherwise.
 
 #### 6. `replay`: Session Replay Engine
 ```bash

@@ -1,9 +1,9 @@
 """Automated Protocol Fuzzer & MCU Stress Tester for OmniUART.
 
 Every vector is built with the protocol's :class:`FrameCodec` and its outcome is classified from what
-the device actually did. A device has no way to say "rejected" other than staying silent (the schema
-defines no error frames), so silence on an invalid request is the correct behaviour, silence on a
-valid request is a failure, and a liveness probe after each vector detects a device that locked up.
+the device actually did. A device rejects an invalid request by staying silent or by sending one of the
+protocol's declared ``error_replies`` (a NAK). Silence on a valid request is a failure, and a liveness
+probe after each rejected vector detects a device that locked up.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ class FuzzOutcome(str, Enum):
     """Classification of what the device did with one fuzz vector."""
 
     ACCEPTED = "ACCEPTED"  # valid request answered with a valid response (or legitimately silent)
-    CORRECTLY_REJECTED = "CORRECTLY_REJECTED"  # invalid request ignored, device still alive
+    CORRECTLY_REJECTED = "CORRECTLY_REJECTED"  # invalid request ignored or refused with an error reply, device still alive
     UNEXPECTEDLY_ACCEPTED = "UNEXPECTEDLY_ACCEPTED"  # invalid request answered as if it were valid
     MALFORMED_RESPONSE = "MALFORMED_RESPONSE"  # device sent bytes that do not decode as a valid response
     TIMEOUT = "TIMEOUT"  # valid request got no response
@@ -155,6 +155,13 @@ class ProtocolFuzzer:
                 return spec.min - 1.0
         return None
 
+    @staticmethod
+    def _undeclared_enum_value(spec: FieldSpec) -> Optional[int]:
+        """The highest value that fits an enum field on the wire but is not one of its options, if any."""
+        declared = {str(k) for k in spec.options or {}}
+        high = (1 << spec.bit_width) - 1 if spec.bit_width else _INTEGER_LIMITS[FieldType.ENUM][1]
+        return next((v for v in range(high, -1, -1) if str(v) not in declared), None)
+
     def generate_vectors_for_command(self, cmd: CommandSpec) -> List[FuzzVector]:
         """Build a valid baseline plus mutated vectors for ``cmd``. Strategies that do not apply are omitted."""
         values = {p.name: default_value(p) for p in cmd.parameters}
@@ -200,10 +207,13 @@ class ProtocolFuzzer:
             FuzzVector(strategy="random_mutation", command_name=cmd.name, params=values, raw_payload=bytes(mutated), expected_failure=not still_valid)
         )
 
-        # Enum invalid value strategy
+        # Enum invalid value strategy: the highest value that fits the field but is not declared.
         for spec in cmd.parameters:
             if spec.type is FieldType.ENUM and spec.options:
-                invalid_enum = {**values, spec.name: 9999}
+                undeclared = self._undeclared_enum_value(spec)
+                if undeclared is None:
+                    continue
+                invalid_enum = {**values, spec.name: undeclared}
                 try:
                     raw_enum = self._frame(cmd, invalid_enum, relaxed=(spec.name,))
                     vectors.append(FuzzVector(strategy="enum_invalid_value", command_name=cmd.name, params=invalid_enum, raw_payload=raw_enum))
@@ -250,6 +260,12 @@ class ProtocolFuzzer:
         frames, rest = self.codec.extract_frames(data, direction="response")
         return bool(frames) and not rest and all(f.ok for f in frames)
 
+    def _is_refusal(self, data: bytes) -> bool:
+        """True if the device sent a declared error reply and no response to the request."""
+        frames, _ = self.codec.extract_frames(data, direction="response")
+        kinds = {f.kind for f in frames}
+        return "error" in kinds and "response" not in kinds
+
     async def _run_vector(self, transport: AsyncTransport, vec: FuzzVector, timeout_ms: int, probe: Optional[Tuple[CommandSpec, bytes]]) -> FuzzResult:
         loop = asyncio.get_running_loop()
         start = loop.time()
@@ -264,7 +280,7 @@ class ProtocolFuzzer:
 
         if resp and not self._is_valid_response(resp):
             return FuzzResult(vector=vec, status=FuzzOutcome.MALFORMED_RESPONSE, response_bytes=resp, latency_ms=latency, detail="response bytes do not decode")
-        if resp and vec.expected_failure:
+        if resp and vec.expected_failure and not self._is_refusal(resp):
             return FuzzResult(vector=vec, status=FuzzOutcome.UNEXPECTEDLY_ACCEPTED, response_bytes=resp, latency_ms=latency, detail="invalid request was answered")
         if not resp and not vec.expected_failure and expects_response:
             return FuzzResult(vector=vec, status=FuzzOutcome.TIMEOUT, response_bytes=b"", latency_ms=latency, detail="valid request got no response")
