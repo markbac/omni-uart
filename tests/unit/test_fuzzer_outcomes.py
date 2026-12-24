@@ -172,3 +172,79 @@ def test_cli_fuzz_reports_the_seed(capsys):
 
     main(["fuzz", "binary_sensor_node", "-n", "5", "--seed", "7"])
     assert "Seed                   : 7" in capsys.readouterr().out
+
+
+NAK_ID = 0x7F
+
+
+def _nak_spec():
+    return load_protocol(SPEC_YAML + f"error_replies: [{{name: NAK, id: {NAK_ID}}}]\n")
+
+
+@pytest.mark.asyncio
+async def test_invalid_request_refused_with_a_declared_error_reply_is_correctly_rejected():
+    spec = _nak_spec()
+    codec = FrameCodec(spec)
+
+    def behaviour(req):
+        frames, _ = codec.extract_frames(req, direction="request")
+        good = bool(frames) and frames[0].ok and frames[0].fields.get("ch", 99) <= 3
+        return codec.encode_response("read") if good else codec.encode_message(NAK_ID, b"")
+
+    report = await ProtocolFuzzer(spec, seed=3).run_campaign(FakeDevice(behaviour), timeout_ms=20)
+    by = {r.vector.strategy: r.status for r in report.results}
+    assert by["valid"] is FuzzOutcome.ACCEPTED
+    assert by["out_of_bounds"] is FuzzOutcome.CORRECTLY_REJECTED
+    assert by["corrupted_integrity"] is FuzzOutcome.CORRECTLY_REJECTED
+    assert report.passed
+
+
+@pytest.mark.asyncio
+async def test_device_that_locks_up_after_sending_an_error_reply_is_a_hang():
+    spec = _nak_spec()
+    codec = FrameCodec(spec)
+    state = {"dead": False}
+
+    def behaviour(req):
+        if state["dead"]:
+            return b""
+        frames, _ = codec.extract_frames(req, direction="request")
+        if frames and frames[0].ok and frames[0].fields.get("ch", 99) <= 3:
+            return codec.encode_response("read")
+        state["dead"] = True
+        return codec.encode_message(NAK_ID, b"")
+
+    report = await ProtocolFuzzer(spec, seed=3).run_campaign(FakeDevice(behaviour), timeout_ms=20)
+    assert report.results[1].status is FuzzOutcome.HANG
+
+
+@pytest.mark.asyncio
+async def test_error_reply_followed_by_a_response_is_still_unexpectedly_accepted():
+    spec = _nak_spec()
+    codec = FrameCodec(spec)
+    both = codec.encode_message(NAK_ID, b"") + codec.encode_response("read")
+    report = await ProtocolFuzzer(spec, seed=3).run_campaign(FakeDevice(lambda req: both), timeout_ms=20)
+    by = {r.vector.strategy: r.status for r in report.results}
+    assert by["corrupted_integrity"] is FuzzOutcome.UNEXPECTEDLY_ACCEPTED
+
+
+ENUM_PARAM = "parameters: [{name: ch, type: enum, options: %s, default: 0}]"
+
+
+def _enum_vectors(options):
+    spec = load_protocol(SPEC_YAML.replace("parameters: [{name: ch, type: uint8, min: 0, max: 3, default: 0}]", ENUM_PARAM % options))
+    vectors = ProtocolFuzzer(spec, seed=1).generate_vectors_for_command(spec.commands[0])
+    return FrameCodec(spec), [v for v in vectors if v.strategy == "enum_invalid_value"]
+
+
+def test_enum_parameter_gets_an_undeclared_value_that_fits_the_wire():
+    codec, vectors = _enum_vectors('{0: "off", 1: "on", 255: "auto"}')
+    assert len(vectors) == 1 and vectors[0].expected_failure
+    assert vectors[0].params == {"ch": 254}  # the highest undeclared value
+    assert 254 in vectors[0].raw_payload
+    assert "integrity" not in (codec.decode(vectors[0].raw_payload, direction="request").error or "")
+
+
+def test_enum_using_every_value_has_no_invalid_value_vector():
+    _, vectors = _enum_vectors("{" + ", ".join(f'{i}: "v{i}"' for i in range(256)) + "}")
+    assert vectors == []
