@@ -1,7 +1,7 @@
-# Documentation lint for omni-uart, run with `py-doc lint` (https://github.com/markbac/py-doc).
+# Documentation lint for omni-uart, run with `techwright lint` (https://github.com/markbac/techwright).
 # Prose and structure checks only: protocol files are checked by omniuart.linter, not here.
-# py-doc is a tool, not a project dependency. Install it on its own with
-#   pip install "py-doc @ git+https://github.com/markbac/py-doc"
+# techwright is a tool, not a project dependency. Install it on its own with
+#   pip install "techwright @ git+https://github.com/markbac/techwright"
 # Vale (3.0 or newer) on the PATH adds the PyDoc Vale style and vale-rules.yml.
 
 project:
@@ -69,7 +69,7 @@ lint:
       severity: warning
       pattern: '^\s*(?:[-*+]|\d+[.)])\s+\S'
       message: "Blank line between list items; use a tight list (no blank line between items)."
-  # markdownlint runs only in py-doc's tool container (Docker), which CI does not build.
+  # markdownlint runs only in techwright's tool container (Docker), which CI does not build.
   # These are the house settings to switch on once it does:
   # markdownlint:
   #   severity: warning
