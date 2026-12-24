@@ -15,6 +15,8 @@ Distributed as **standalone executables** for Windows and Linux—no Python inst
 - `omni-uart-web`: Browser-based Dynamic Web UI with WebSockets streaming.
 - `omni-uart-desktop`: 100% Native Tkinter/TTK Desktop Application workspace.
 
+**With the other dev tools:** [devtools-installer](https://github.com/markbac/devtools-installer) installs and updates omni-uart on a Windows dev PC, in WSL or in a Windows folder, together with groma, codelens, techwright and the rest.
+
 ---
 
 ## Key Features
