@@ -1,7 +1,7 @@
 # About OmniUART: Universal Schema-Driven UART Protocol Workbench
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Release-v3.0.1-blue.svg" alt="Release">
+  <img src="https://img.shields.io/badge/Release-v3.0.2-blue.svg" alt="Release">
   <img src="https://img.shields.io/badge/Licence-MIT-green.svg" alt="Licence">
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-orange.svg" alt="Platforms">
   <img src="https://img.shields.io/badge/AsyncAPI-2.6.0-emerald.svg" alt="AsyncAPI 2.6.0">

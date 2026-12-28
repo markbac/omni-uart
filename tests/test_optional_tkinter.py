@@ -5,6 +5,8 @@ from __future__ import annotations
 import subprocess
 import sys
 
+import pytest
+
 BLOCK = "import sys; sys.modules['tkinter'] = None; "
 
 
@@ -34,3 +36,14 @@ def test_desktop_entrypoint_reports_missing_tkinter() -> None:
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip().endswith("2")
     assert "tkinter" in result.stderr
+
+
+def test_tkinter_is_found_when_nothing_has_loaded_it_yet():
+    """The desktop program asks before it loads tkinter, so the check must try the import itself."""
+    pytest.importorskip("tkinter")
+    code = (
+        "import sys; from omniuart.ui.desktop import tkinter_available; "
+        "assert 'tkinter' not in sys.modules; assert tkinter_available()"
+    )
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stderr
