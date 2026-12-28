@@ -55,7 +55,7 @@ Then choose the port `virtual` and select **CONNECT**.
 
 **Web UI, confirmation**: a command that changes the device asks first.
 
-![Dialog that asks "Are you sure?" before the update storage is erased](docs/images/web-confirmation.png)
+![Message that asks "Are you sure?" before the update storage is erased](docs/images/web-confirmation.png)
 
 **Web UI, Display page**: the device's own screen and buttons, with short and long presses.
 

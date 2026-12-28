@@ -485,7 +485,7 @@ Behaviour:
 
 ### 6.3 Block transfers (files and logs without packet headers)
 
-Some devices move a file with an ordinary command that is repeated, for example a flash write with an address, or a log read that returns the next part each time. The top-level `block_transfers` list describes these commands. They then upload and download with progress and cancel, like a multipart item.
+Some devices move a file by repeating an ordinary command. Examples are a flash write with an address, and a log read that returns the next part each time. The top-level `block_transfers` list describes these commands. They then upload and download with progress and cancel, like a multipart item.
 
 | Key | Meaning |
 |---|---|
@@ -509,7 +509,7 @@ A part of a read has no number, so a lost reply ends the read with an error. It 
 
 ### 6.4 Late replies
 
-A reply often does not say which request it answers. After a timeout, the next request waits for the late reply before it is sent, for as long as the request that timed out waited and at most one second. It then drops everything that has arrived, except telemetry. A reply that is later than this can still be taken for the wrong answer. When the protocol has a field that identifies the request, use `correlate`.
+A reply often does not say which request it answers. After a timeout, the next request is held back so that the late reply can arrive. It waits as long as the request that timed out did, but at most one second. It then drops everything that has arrived, except telemetry. A reply that is later than this can still be taken for the wrong answer. When the protocol has a field that identifies the request, use `correlate`.
 
 ## 7. AsyncAPI 2.6.0 Specification Generation & Tooling
 
