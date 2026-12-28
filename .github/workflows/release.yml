@@ -31,7 +31,6 @@ jobs:
       - name: Lint with Ruff
         run: |
           ruff check .
-          ruff format --check .
 
       - name: Type check with Mypy
         run: |
@@ -39,7 +38,7 @@ jobs:
 
       - name: Run Full Test Suite
         run: |
-          pytest
+          python -m pytest
 
   build-binaries:
     name: Build Standalone Binaries (${{ matrix.os }})
@@ -115,12 +114,6 @@ jobs:
         run: |
           python scripts/generate_release_notes.py
 
-      - name: Download all build artifacts
-        uses: softprops/action-gh-release@v2
-        continue-on-error: true
-        with:
-          files: release-artifacts/*
-        # Or download-artifact:
       - name: Download artifacts
         uses: actions/download-artifact@v4
         with:

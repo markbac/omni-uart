@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-28
+
 ### Added
 - Web UI: a *Device* page replaces the raw command cards and the dashboard output. Commands that read and write the same thing share one row with a plain name, a data box and *Read* and *Write* buttons, grouped by tag, with search and *Read all*. Large items, firmware images and logs show progress for uploads and downloads, with cancel. Commands that change the device ask "Are you sure?" first and give the `safety_reason`. A bar on every page shows the device's identity and its clock in UTC and local time. A *Display* page shows the device's own screen and buttons, with short and long presses. Reserved `ui:` tags select these commands.
 - `IoTMultiSensor` example protocol (`iot_multi_sensor`): a made-up indoor sensor with 96 commands in 14 groups, and a simulated device behind the `virtual` port with changing readings, kept settings, a settings lock, a display with buttons, a certificate, a firmware update and a log.
@@ -183,13 +185,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial release of OmniUART schema-driven protocol engine with interactive CLI, batch runner, and FastAPI Web UI.
 
-[2.0.0]: https://github.com/markbac/omni-uart/compare/v1.9.0...v2.0.0
-[1.9.0]: https://github.com/markbac/omni-uart/compare/v1.8.0...v1.9.0
-[1.6.0]: https://github.com/markbac/omni-uart/compare/v1.5.0...v1.6.0
-[1.5.0]: https://github.com/markbac/omni-uart/compare/v1.4.0...v1.5.0
-[1.4.0]: https://github.com/markbac/omni-uart/compare/v1.3.0...v1.4.0
-[1.3.0]: https://github.com/markbac/omni-uart/compare/v1.2.0...v1.3.0
-[1.2.0]: https://github.com/markbac/omni-uart/compare/v1.1.1...v1.2.0
-[1.1.1]: https://github.com/markbac/omni-uart/compare/v1.1.0...v1.1.1
-[1.1.0]: https://github.com/markbac/omni-uart/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/markbac/omni-uart/releases/tag/v1.0.0
+[Unreleased]: https://github.com/markbac/omni-uart/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/markbac/omni-uart/releases/tag/v3.0.0
