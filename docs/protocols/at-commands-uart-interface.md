@@ -125,7 +125,7 @@ Plain text command/response lines. No length field, no CRC, and no escaping -- a
 | `fac` | `string` | - | - | - |
 | `mode` | `uint16` | - | - | - |
 
-#### `QueryFacilityLock` (Command ID: `AT+CLCK=`) - AT+CLCK=<fac>,2 -- the third CLCK shape: mode=2 needs no password, and gets a genuinely different response format (FacilityLockResult lines, not a bare OK) from mode=0/1 -- but that's not actually ambiguous for this schema's dispatch algorithm, since FacilityLockResult has its own +CLCK: prefix distinguishing it from Ok. Worth including precisely because it's a case where a mode-dependent response DOESN'T need special handling, unlike G460's write-variant ambiguity.
+#### `QueryFacilityLock` (Command ID: `AT+CLCK=`) - AT+CLCK=<fac>,2 -- the third CLCK shape: mode=2 needs no password, and gets a genuinely different response format (FacilityLockResult lines, not a bare OK) from mode=0/1 -- but that's not actually ambiguous for this schema's dispatch algorithm, since FacilityLockResult has its own +CLCK: prefix distinguishing it from Ok. Worth including precisely because it's a case where a mode-dependent response DOESN'T need special handling.
 
 | Parameter | Type | Unit | Range / Constraints | Options |
 | :--- | :--- | :--- | :--- | :--- |
@@ -342,7 +342,7 @@ Plain text command/response lines. No length field, no CRC, and no escaping -- a
 | `format` | `uint16` | - |
 | `oper` | `string` | - |
 
-#### `ImsiResult` (Message ID: `ImsiResult`) - Raw IMSI digit string, no +CIMI: prefix -- unlike almost every other query response here, so nothing to use as role=discriminator. Worth flagging: IMSI and IMEI (SerialNumberLegacyResult) are both commonly 15 prefix-less digits, so if their lengths coincide, this schema's dispatch algorithm genuinely cannot tell them apart by content alone -- real disambiguation relies entirely on which request (GetImsi vs GetSerialNumberLegacy) is outstanding, the same correlation problem noted for G460's AckResponse.
+#### `ImsiResult` (Message ID: `ImsiResult`) - Raw IMSI digit string, no +CIMI: prefix -- unlike almost every other query response here, so nothing to use as role=discriminator. Worth flagging: IMSI and IMEI (SerialNumberLegacyResult) are both commonly 15 prefix-less digits, so if their lengths coincide, this schema's dispatch algorithm genuinely cannot tell them apart by content alone -- real disambiguation relies entirely on which request (GetImsi vs GetSerialNumberLegacy) is outstanding.
 
 | Field Name | Type | Unit |
 | :--- | :--- | :--- |
@@ -722,8 +722,7 @@ channels:
         not a bare OK) from mode=0/1 -- but that''s not actually ambiguous for this
         schema''s dispatch algorithm, since FacilityLockResult has its own +CLCK:
         prefix distinguishing it from Ok. Worth including precisely because it''s
-        a case where a mode-dependent response DOESN''T need special handling, unlike
-        G460''s write-variant ambiguity.'
+        a case where a mode-dependent response DOESN''T need special handling.'
       message:
         name: QueryFacilityLock_Message
         title: QueryFacilityLock Command
@@ -1315,8 +1314,7 @@ channels:
         flagging: IMSI and IMEI (SerialNumberLegacyResult) are both commonly 15 prefix-less
         digits, so if their lengths coincide, this schema''s dispatch algorithm genuinely
         cannot tell them apart by content alone -- real disambiguation relies entirely
-        on which request (GetImsi vs GetSerialNumberLegacy) is outstanding, the same
-        correlation problem noted for G460''s AckResponse.'
+        on which request (GetImsi vs GetSerialNumberLegacy) is outstanding.'
       message:
         name: ImsiResult_Telemetry_Message
         title: ImsiResult Telemetry
@@ -1754,8 +1752,7 @@ components:
         not a bare OK) from mode=0/1 -- but that''s not actually ambiguous for this
         schema''s dispatch algorithm, since FacilityLockResult has its own +CLCK:
         prefix distinguishing it from Ok. Worth including precisely because it''s
-        a case where a mode-dependent response DOESN''T need special handling, unlike
-        G460''s write-variant ambiguity.'
+        a case where a mode-dependent response DOESN''T need special handling.'
     SetPsmDisabled_Request:
       type: object
       properties:
@@ -2357,8 +2354,7 @@ components:
         flagging: IMSI and IMEI (SerialNumberLegacyResult) are both commonly 15 prefix-less
         digits, so if their lengths coincide, this schema''s dispatch algorithm genuinely
         cannot tell them apart by content alone -- real disambiguation relies entirely
-        on which request (GetImsi vs GetSerialNumberLegacy) is outstanding, the same
-        correlation problem noted for G460''s AckResponse.'
+        on which request (GetImsi vs GetSerialNumberLegacy) is outstanding.'
     IccidResult_Telemetry:
       type: object
       properties:

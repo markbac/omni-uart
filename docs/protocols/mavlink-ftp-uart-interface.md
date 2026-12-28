@@ -51,7 +51,7 @@ File transfer nested inside a normal MAVLink message: every FTP packet, of whate
 
 ## Device-Initiated Messages
 
-#### `FTP_Ack` (Message ID: `0x80`) - Every burst-read data packet is this same message, distinguished only by offset (where this chunk goes) and burstComplete (whether more are coming) -- there is no separate 'initial'/'follow-on' message name the way G460 or XMODEM have.
+#### `FTP_Ack` (Message ID: `0x80`) - Every burst-read data packet is this same message, distinguished only by offset (where this chunk goes) and burstComplete (whether more are coming) -- there is no separate 'initial'/'follow-on' message name the way XMODEM has.
 
 | Field Name | Type | Unit |
 | :--- | :--- | :--- |
@@ -136,8 +136,7 @@ channels:
       summary: 'Unsolicited telemetry message FTP_Ack (ID: 0x80)'
       description: Every burst-read data packet is this same message, distinguished
         only by offset (where this chunk goes) and burstComplete (whether more are
-        coming) -- there is no separate 'initial'/'follow-on' message name the way
-        G460 or XMODEM have.
+        coming) -- there is no separate 'initial'/'follow-on' message name the way XMODEM has.
       message:
         name: FTP_Ack_Telemetry_Message
         title: FTP_Ack Telemetry
@@ -285,8 +284,7 @@ components:
           contentEncoding: base64
       description: Every burst-read data packet is this same message, distinguished
         only by offset (where this chunk goes) and burstComplete (whether more are
-        coming) -- there is no separate 'initial'/'follow-on' message name the way
-        G460 or XMODEM have.
+        coming) -- there is no separate 'initial'/'follow-on' message name the way XMODEM has.
     FTP_Nak_Telemetry:
       type: object
       properties:

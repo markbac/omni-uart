@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 PROTOCOL_PATH_ENV = "OMNIUART_PROTOCOL_PATH"
 SCRIPT_PATH_ENV = "OMNIUART_SCRIPT_PATH"
-DEFAULT_IGNORED_PATTERNS = ["*g460*", "*schema.json"]
+DEFAULT_IGNORED_PATTERNS = ["*schema.json"]
 
 
 class CatalogError(ValueError):

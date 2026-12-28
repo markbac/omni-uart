@@ -306,7 +306,7 @@ def test_device_ui_win32_classic_theme_generation(sample_protocol: ProtocolSpec)
 
     ui_spec = DeviceUISpec(
         theme="win32",
-        identity=DeviceIdentity(name="G460 Product Config Tool", version="1.42"),
+        identity=DeviceIdentity(name="Pump Config Tool", version="2.0"),
         protocol_ref="SensorMaster",
         panels=[
             PanelSpec(
@@ -327,8 +327,8 @@ def test_device_ui_win32_classic_theme_generation(sample_protocol: ProtocolSpec)
                 title="Config",
                 groups=[
                     GroupSpec(
-                        name="voss",
-                        title="VOSS",
+                        name="flow",
+                        title="Flow",
                         widgets=[
                             WidgetSpec(widget_type="paired_register", label="Flow threshold", field_ref="threshold_val", unit="lph")
                         ],
@@ -339,7 +339,7 @@ def test_device_ui_win32_classic_theme_generation(sample_protocol: ProtocolSpec)
     )
 
     html_res = generate_device_dashboard_html(sample_protocol, ui_spec)
-    assert "G460 Product Config Tool - V1.42" in html_res
+    assert "Pump Config Tool - V2.0" in html_res
     assert "win32-tab-button" in html_res
     assert "win32-tab-pane" in html_res
     assert "LCD Display" in html_res

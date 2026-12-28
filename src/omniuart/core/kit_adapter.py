@@ -289,19 +289,10 @@ def _map_sync_length_framing(
 
 
 def parse_kit_protocol(data: Dict[str, Any], source_name: Optional[str] = None) -> ProtocolSpec:
-    """Parse a uart-interface-schema-kit dictionary into an OmniUART ProtocolSpec.
-
-    Explicitly excludes G460 protocol definitions as per configuration rules.
-    """
+    """Parse a uart-interface-schema-kit dictionary into an OmniUART ProtocolSpec."""
     title = data.get("title") or data.get("name") or "Unnamed Protocol"
     version = str(data.get("version") or "1.0.0")
     description = data.get("description")
-
-    # Guard: check if source or title is G460
-    check_name = (source_name or "").lower()
-    title_lower = title.lower()
-    if "g460" in check_name or "g460" in title_lower:
-        raise ValueError("G460 protocol is explicitly excluded from processing")
 
     # Extract metadata
     metadata = ProtocolMeta(

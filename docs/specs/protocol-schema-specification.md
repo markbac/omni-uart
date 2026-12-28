@@ -337,7 +337,7 @@ Some devices have one read command and one write command, and address every valu
 
 ### 5.4 UI Tags & Dashboard Generation
 Commands can include semantic tags to drive auto-generated Win32 and web dashboards:
-- `tab:<name>`: Organizes commands into dedicated tabbed panels (e.g. `tab:display`, `tab:voss`).
+- `tab:<name>`: Organizes commands into dedicated tabbed panels (e.g. `tab:display`, `tab:settings`).
 - `fieldset:<name>`: Groups related registers within a panel into titled group boxes.
 - `action:get` / `action:set`: Marks paired register access, rendering compact adjacent `[Get]` and `[Set]` buttons.
 - `widget:lcd_matrix`: Signals a segmented 16x2 green matrix character display widget for visual previewing.

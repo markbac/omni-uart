@@ -223,7 +223,7 @@
   "responses": [
     {
       "name": "FTP_Ack",
-      "description": "Every burst-read data packet is this same message, distinguished only by offset (where this chunk goes) and burstComplete (whether more are coming) -- there is no separate 'initial'/'follow-on' message name the way G460 or XMODEM have.",
+      "description": "Every burst-read data packet is this same message, distinguished only by offset (where this chunk goes) and burstComplete (whether more are coming) -- there is no separate 'initial'/'follow-on' message name the way XMODEM has.",
       "fields": [
         {
           "name": "seq",

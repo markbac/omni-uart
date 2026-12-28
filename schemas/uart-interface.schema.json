@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://landisgyr.example/schemas/uart-interface-definition.schema.json",
+  "$id": "https://uart-interface-schema-kit.example/schemas/uart-interface-definition.schema.json",
   "title": "UART Interface Definition",
-  "description": "Describes a point-to-point, command/response UART interface: its physical-layer settings, frame structure, byte/bit encoding conventions, integrity check, and the commands and responses it carries. One instance of this schema replaces a device's own 'wire protocol' document (e.g. the G460 production-configuration protocol, which validates against it -- see the accompanying example) with a single machine-readable definition that different protocols can all be expressed in.\n\nMessage dispatch algorithm (for an implementer building a generic engine from this schema, not a per-instance configuration choice): once a frame is deframed per framing's style, decide which channel it belongs to (commands if flowing toward the device, responses if away from it, per commandResponseModel). First, if any candidate message in that channel has a field whose type declares valueSizeMap (an identifier field, e.g. G460's dataItemId), read that field's actual value from the frame and look up its size: if present in the map, that size -- compared against the fixed-field total of each remaining ambiguous candidate -- resolves which one applies directly, without needing the frame's own length to disambiguate at all. Otherwise (or once value-size resolution has narrowed the field as far as it can), try each remaining message definition in order. A candidate matches if (1) every field in it with role=discriminator has a constValue that equals the corresponding bytes in the received frame, AND (2) the candidate's resolved total length -- the sum of every field's size, with sizeBytes fixed fields counted directly, a variableLength: {fromField} field's size read from the named field's own parsed value, and at most one variableLength: remainder field absorbing whatever's left -- equals the frame's actual length. If exactly one candidate matches, that's the message. If a candidate has no role=discriminator fields at all, condition (1) is vacuously satisfied and dispatch relies on (2) alone -- valid when that's already unambiguous (e.g. an empty-payload poll vs a fixed-size set sharing an otherwise identical header), not valid if two candidates would then tie. If zero or more than one candidate matches even after value-size resolution, dispatch has failed -- either the input is malformed, or the protocol needs a distinguishing rule this algorithm doesn't cover.",
+  "description": "Describes a point-to-point, command/response UART interface: its physical-layer settings, frame structure, byte/bit encoding conventions, integrity check, and the commands and responses it carries. One instance of this schema replaces a device's own 'wire protocol' document with a single machine-readable definition that different protocols can all be expressed in.\n\nMessage dispatch algorithm (for an implementer building a generic engine from this schema, not a per-instance configuration choice): once a frame is deframed per framing's style, decide which channel it belongs to (commands if flowing toward the device, responses if away from it, per commandResponseModel). First, if any candidate message in that channel has a field whose type declares valueSizeMap (an identifier field, e.g. a register number), read that field's actual value from the frame and look up its size: if present in the map, that size -- compared against the fixed-field total of each remaining ambiguous candidate -- resolves which one applies directly, without needing the frame's own length to disambiguate at all. Otherwise (or once value-size resolution has narrowed the field as far as it can), try each remaining message definition in order. A candidate matches if (1) every field in it with role=discriminator has a constValue that equals the corresponding bytes in the received frame, AND (2) the candidate's resolved total length -- the sum of every field's size, with sizeBytes fixed fields counted directly, a variableLength: {fromField} field's size read from the named field's own parsed value, and at most one variableLength: remainder field absorbing whatever's left -- equals the frame's actual length. If exactly one candidate matches, that's the message. If a candidate has no role=discriminator fields at all, condition (1) is vacuously satisfied and dispatch relies on (2) alone -- valid when that's already unambiguous (e.g. an empty-payload poll vs a fixed-size set sharing an otherwise identical header), not valid if two candidates would then tie. If zero or more than one candidate matches even after value-size resolution, dispatch has failed -- either the input is malformed, or the protocol needs a distinguishing rule this algorithm doesn't cover.",
   "type": "object",
   "required": [
     "title",
@@ -27,7 +27,7 @@
   "properties": {
     "title": {
       "type": "string",
-      "description": "Human name of the interface, e.g. 'G460 Configuration Interface'."
+      "description": "Human name of the interface, e.g. 'Sensor Configuration Interface'."
     },
     "version": {
       "type": "string"
@@ -133,7 +133,7 @@
             "optical",
             "other"
           ],
-          "description": "The controlled vocabulary version of what portType's free text otherwise only documents for a human -- ttl: 0-3.3V or 0-5V logic-level, single-ended. rs232: +/-3 to +/-15V, single-ended, historically point-to-point. rs485: differential, half-duplex multidrop bus (pairs with duplex=half and transmitEnableControl). rs422: differential, usually full-duplex point-to-multipoint. current-loop: e.g. M-Bus's 2-wire bus. optical: e.g. G460's optical port variant of its galvanic protocol. other: anything not listed -- use portType's free text to say what."
+          "description": "The controlled vocabulary version of what portType's free text otherwise only documents for a human -- ttl: 0-3.3V or 0-5V logic-level, single-ended. rs232: +/-3 to +/-15V, single-ended, historically point-to-point. rs485: differential, half-duplex multidrop bus (pairs with duplex=half and transmitEnableControl). rs422: differential, usually full-duplex point-to-multipoint. current-loop: e.g. M-Bus's 2-wire bus. optical: an infrared or fibre link. other: anything not listed -- use portType's free text to say what."
         },
         "wiringLines": {
           "type": "array",
@@ -261,7 +261,7 @@
             "implicit-length",
             "break-delimited"
           ],
-          "description": "sync-length-payload-crc: <sync><len><payload><crc>, as used by the G460, MAVLink and u-blox UBX protocols. delimiter-framed: start/end marker bytes with byte stuffing to escape them inside the payload (e.g. SLIP, NMEA 0183). fixed-length: every frame is the same, pre-agreed length; no length field. type-length-value: <type><len><value> with no separate sync. cobs: Consistent Overhead Byte Stuffing, delimited by a zero byte. silence-delimited: no sync/length field at all -- a gap of line IDLE marks frame start/end (e.g. Modbus RTU); message length is implicit in the fields the receiver parses. implicit-length: no length field and no idle gap either -- the receiver already knows each message's length from its identifier via a table agreed out of band (e.g. LIN). break-delimited: frame start is marked by a UART break condition -- an ACTIVE low period longer than a normal stop bit, the opposite signal of silence-delimited's idle gap (e.g. DMX512, and LIN's wakeup before its sync byte)."
+          "description": "sync-length-payload-crc: <sync><len><payload><crc>, as used by the MAVLink and u-blox UBX protocols. delimiter-framed: start/end marker bytes with byte stuffing to escape them inside the payload (e.g. SLIP, NMEA 0183). fixed-length: every frame is the same, pre-agreed length; no length field. type-length-value: <type><len><value> with no separate sync. cobs: Consistent Overhead Byte Stuffing, delimited by a zero byte. silence-delimited: no sync/length field at all -- a gap of line IDLE marks frame start/end (e.g. Modbus RTU); message length is implicit in the fields the receiver parses. implicit-length: no length field and no idle gap either -- the receiver already knows each message's length from its identifier via a table agreed out of band (e.g. LIN). break-delimited: frame start is marked by a UART break condition -- an ACTIVE low period longer than a normal stop bit, the opposite signal of silence-delimited's idle gap (e.g. DMX512, and LIN's wakeup before its sync byte)."
         },
         "breakMinDurationBitTimes": {
           "type": "number",
@@ -289,7 +289,7 @@
             "maximum": 255
           },
           "minItems": 1,
-          "description": "Required for style=sync-length-payload-crc. One or more sync octets marking frame start, e.g. [165] for 0xA5 (repeated, as G460 does), a single byte (e.g. [254] for MAVLink's 0xFE), or a fixed sequence of distinct bytes (e.g. [181, 98] for u-blox UBX's 0xB5 0x62)."
+          "description": "Required for style=sync-length-payload-crc. One or more sync octets marking frame start, e.g. a single byte ([254] for MAVLink's 0xFE), or a fixed sequence of distinct bytes (e.g. [181, 98] for u-blox UBX's 0xB5 0x62)."
         },
         "preLengthHeaderBytes": {
           "type": "integer",
@@ -719,7 +719,7 @@
           },
           "valueSizeMap": {
             "type": "object",
-            "description": "For a field acting as a data-item/register identifier: maps each possible value (decimal string key) to the byte size of the data associated with that identifier ELSEWHERE in the protocol -- e.g. G460's per-dataItemId catalogue of item sizes. This is what actually resolves a dispatch ambiguity that discriminator/length alone cannot: when several messages share a discriminator value and each has its own variableLength:remainder field (e.g. a plain write vs its multipart-initial vs multipart-follow-on shapes, all sharing cmdId=4), a receiver reads the identifier field's actual value FIRST, looks up its size here, and only then knows which of the candidate shapes applies -- rather than guessing from the frame's own length, which is exactly what's ambiguous in the first place. A value genuinely absent from this map means its size isn't known from this document; dispatch for it falls back to the ordinary discriminator/length algorithm, unresolved.",
+            "description": "For a field acting as a data-item/register identifier: maps each possible value (decimal string key) to the byte size of the data associated with that identifier ELSEWHERE in the protocol -- e.g. a catalogue of register sizes. This is what actually resolves a dispatch ambiguity that discriminator/length alone cannot: when several messages share a discriminator value and each has its own variableLength:remainder field (e.g. a plain write vs its multipart-initial vs multipart-follow-on shapes, all sharing cmdId=4), a receiver reads the identifier field's actual value FIRST, looks up its size here, and only then knows which of the candidate shapes applies -- rather than guessing from the frame's own length, which is exactly what's ambiguous in the first place. A value genuinely absent from this map means its size isn't known from this document; dispatch for it falls back to the ordinary discriminator/length algorithm, unresolved.",
             "additionalProperties": {
               "type": "integer",
               "minimum": 0
@@ -976,7 +976,7 @@
             "fletcher-16",
             "custom"
           ],
-          "description": "none: No integrity check field is present. / checksum-8: Simple 8-bit sum of all covered bytes, modulo 256. / checksum-16: Simple 16-bit sum of all covered bytes, modulo 65536. / xor-8: 8-bit XOR of all covered bytes (e.g. NMEA 0183 checksum). / crc-8: CRC-8/SMBUS: poly 0x07, init 0x00, refin/refout false, xorout 0x00. / crc-16-ccitt-false: poly 0x1021, init 0xFFFF, refin/refout false, xorout 0x0000. / crc-16-xmodem: poly 0x1021, init 0x0000, refin/refout false, xorout 0x0000. / crc-16-modbus: poly 0x8005, init 0xFFFF, refin/refout true, xorout 0x0000. Matches the G460 production-configuration protocol's CRC. / crc-16-arc: poly 0x8005, init 0x0000, refin/refout true, xorout 0x0000. / crc-16-dnp: poly 0x3D65, init 0x0000, refin/refout true, xorout 0xFFFF. / crc-32-iso-hdlc: The common 'CRC-32': poly 0x04C11DB7, init 0xFFFFFFFF, refin/refout true, xorout 0xFFFFFFFF. / crc-32c: Castagnoli: poly 0x1EDC6F41, init 0xFFFFFFFF, refin/refout true, xorout 0xFFFFFFFF. / fletcher-16: Two 8-bit running sums combined into a 16-bit value. / custom: Explicit width/polynomial/init/refin/refout/xorout given in customParameters."
+          "description": "none: No integrity check field is present. / checksum-8: Simple 8-bit sum of all covered bytes, modulo 256. / checksum-16: Simple 16-bit sum of all covered bytes, modulo 65536. / xor-8: 8-bit XOR of all covered bytes (e.g. NMEA 0183 checksum). / crc-8: CRC-8/SMBUS: poly 0x07, init 0x00, refin/refout false, xorout 0x00. / crc-16-ccitt-false: poly 0x1021, init 0xFFFF, refin/refout false, xorout 0x0000. / crc-16-xmodem: poly 0x1021, init 0x0000, refin/refout false, xorout 0x0000. / crc-16-modbus: poly 0x8005, init 0xFFFF, refin/refout true, xorout 0x0000. / crc-16-arc: poly 0x8005, init 0x0000, refin/refout true, xorout 0x0000. / crc-16-dnp: poly 0x3D65, init 0x0000, refin/refout true, xorout 0xFFFF. / crc-32-iso-hdlc: The common 'CRC-32': poly 0x04C11DB7, init 0xFFFFFFFF, refin/refout true, xorout 0xFFFFFFFF. / crc-32c: Castagnoli: poly 0x1EDC6F41, init 0xFFFFFFFF, refin/refout true, xorout 0xFFFFFFFF. / fletcher-16: Two 8-bit running sums combined into a 16-bit value. / custom: Explicit width/polynomial/init/refin/refout/xorout given in customParameters."
         },
         "customParameters": {
           "type": "object",
@@ -1108,7 +1108,7 @@
         },
         "sequenceFieldName": {
           "type": "string",
-          "description": "The field name, present in every listed packetMessages entry, carrying each packet's ORDINAL position -- 0, 1, 2, ... -- e.g. 'packetNumber' (G460) or 'blockNumber' (XMODEM). Mutually exclusive in practice with offsetFieldName: use whichever the protocol actually transmits."
+          "description": "The field name, present in every listed packetMessages entry, carrying each packet's ORDINAL position -- 0, 1, 2, ... -- e.g. 'blockNumber' (XMODEM). Mutually exclusive in practice with offsetFieldName: use whichever the protocol actually transmits."
         },
         "offsetFieldName": {
           "type": "string",
@@ -1116,7 +1116,7 @@
         },
         "sessionFieldName": {
           "type": "string",
-          "description": "Optional: field name carrying a session/handle id that scopes this specific transfer instance, established by a prior open-style exchange that isn't itself one of packetMessages -- e.g. MAVLink FTP's session id, returned by OpenFileRO's ack and echoed by every read/write against that file. Omit for protocols with no such handshake (G460, XMODEM)."
+          "description": "Optional: field name carrying a session/handle id that scopes this specific transfer instance, established by a prior open-style exchange that isn't itself one of packetMessages -- e.g. MAVLink FTP's session id, returned by OpenFileRO's ack and echoed by every read/write against that file. Omit for protocols with no such handshake (XMODEM)."
         },
         "totalLengthFieldName": {
           "type": "string",
@@ -1129,7 +1129,7 @@
             "control-message",
             "explicit-last-packet-flag"
           ],
-          "description": "How the receiver knows the transfer is complete. total-length-reached: stop once totalLengthFieldName bytes have been received in total (G460's large-item write). packet-count-field: an initial packet states the total packet count up front. control-message: a separate message, not one of packetMessages, signals the end (e.g. XMODEM's EndOfTransmission) -- there's no length or count negotiated at all. explicit-last-packet-flag: a field within the packet stream itself (one of packetMessages, not a separate message) is set on the final packet only -- e.g. MAVLink FTP's burstComplete flag on a BurstReadFile transfer."
+          "description": "How the receiver knows the transfer is complete. total-length-reached: stop once totalLengthFieldName bytes have been received in total. packet-count-field: an initial packet states the total packet count up front. control-message: a separate message, not one of packetMessages, signals the end (e.g. XMODEM's EndOfTransmission) -- there's no length or count negotiated at all. explicit-last-packet-flag: a field within the packet stream itself (one of packetMessages, not a separate message) is set on the final packet only -- e.g. MAVLink FTP's burstComplete flag on a BurstReadFile transfer."
         },
         "packetCountFieldName": {
           "type": "string",
@@ -1231,7 +1231,7 @@
             "payload-only",
             "whole-frame"
           ],
-          "description": "What the length value actually counts, e.g. G460 counts from <len> to <crc> inclusive; MAVLink's LEN counts payload-only."
+          "description": "What the length value actually counts, e.g. MAVLink's LEN counts payload-only."
         },
         "precedingHeaderBytes": {
           "type": "integer",

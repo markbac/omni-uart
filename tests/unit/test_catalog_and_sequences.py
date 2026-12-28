@@ -33,14 +33,6 @@ def test_load_ubx_sequence() -> None:
         assert script.steps[2].delay_ms == 100
 
 
-def test_g460_sequence_exclusion() -> None:
-    """Verify that G460 sequence files are explicitly rejected when loading."""
-    g460_seq_file = KIT_SEQUENCES_DIR / "g460-smoke-test-sequence.json"
-    if g460_seq_file.exists():
-        with pytest.raises(ValueError, match="G460 sequence is explicitly excluded"):
-            load_script(g460_seq_file)
-
-
 def test_catalog_manager_auto_discovery() -> None:
     """Verify CatalogManager discovers protocols and scripts across registered directories."""
     catalog = CatalogManager()

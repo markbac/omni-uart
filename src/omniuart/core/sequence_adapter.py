@@ -16,22 +16,12 @@ from omniuart.core.models import (
     StepAssertion,
 )
 
-EXCLUDED_SEQUENCES = {"g460", "g460-smoke-test-sequence", "g460-smoke-test-sequence.json"}
-
 
 def parse_kit_sequence(data: Dict[str, Any], source_name: Optional[str] = None) -> ScriptSpec:
-    """Parse a uart-message-sequence.schema.json dictionary into an OmniUART ScriptSpec.
-
-    Explicitly excludes G460 sequence files.
-    """
+    """Parse a uart-message-sequence.schema.json dictionary into an OmniUART ScriptSpec."""
     title = data.get("title") or data.get("name") or "Unnamed Sequence"
     description = data.get("description")
     interface_ref = data.get("interfaceRef", "unknown_protocol")
-
-    # Guard: check if source or title or interfaceRef is G460
-    check_str = f"{source_name or ''} {title} {interface_ref}".lower()
-    if "g460" in check_str:
-        raise ValueError("G460 sequence is explicitly excluded from processing")
 
     meta = ScriptMeta(
         name=title,
