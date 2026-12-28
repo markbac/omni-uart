@@ -141,6 +141,9 @@ Launches local control workbench in Web browser or native Desktop mode.
 # Launch Web Control Workbench
 omniuart ui --mode web --port 8000
 
+# Open one protocol at once. Choose the port "virtual" to use its simulated device
+omniuart ui iot_multi_sensor
+
 # Launch Native Desktop GUI Workbench
 omniuart ui --mode desktop
 ```

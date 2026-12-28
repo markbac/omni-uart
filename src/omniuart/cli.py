@@ -798,6 +798,11 @@ def _run(args: argparse.Namespace, catalog: CatalogManager) -> int:
             proto = getattr(args, "protocol", None)
             path = f"/designer/{proto}" if proto else "/designer"
             return launch_ui_server(host=args.host, port=args.port, open_browser=not args.no_browser, mode=args.mode, initial_path=path)
+        if getattr(args, "protocol", None):
+            from urllib.parse import quote
+            service.get_protocol(args.protocol)  # fail here, not in the browser, for an unknown protocol
+            return launch_ui_server(host=args.host, port=args.port, open_browser=not args.no_browser, mode=args.mode,
+                                    initial_path=f"/?protocol={quote(args.protocol)}")
         return launch_ui_server(host=args.host, port=args.port, open_browser=not args.no_browser, mode=args.mode)
 
     elif args.subcommand == "dashboard":

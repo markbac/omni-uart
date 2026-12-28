@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+from omniuart.ui.device_page import DEVICE_BAR, DEVICE_CSS, DEVICE_JS, DEVICE_PANELS
+
 
 def get_index_html() -> str:
     """Return the single-page HTML/CSS/JS application template."""
-    return """<!DOCTYPE html>
+    return _PAGE.replace("/*DEVICE_CSS*/", DEVICE_CSS).replace("<!--DEVICE_BAR-->", DEVICE_BAR).replace("<!--DEVICE_PANELS-->", DEVICE_PANELS).replace("/*DEVICE_JS*/", DEVICE_JS)
+
+
+_PAGE = """<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OmniUART Dynamic Tag-Based Web UI Workspace</title>
   <style>
     :root {
@@ -19,6 +25,11 @@ def get_index_html() -> str:
       --text: #f8fafc;
       --border: #334155;
       --success: #16a34a;
+      --field-bg: #0f172a;
+      --muted: #94a3b8;
+      --accent-text: #38bdf8;
+      --good: #4ade80;
+      --bad: #fca5a5;
     }
     body {
       margin: 0;
@@ -40,15 +51,16 @@ def get_index_html() -> str:
       display: flex;
       gap: 0.5rem;
       align-items: center;
-      background: #0f172a;
+      background: var(--bg-color);
       padding: 4px 12px;
+      flex-wrap: wrap;
       border-radius: 6px;
       border: 1px solid var(--border);
     }
     .workspace-nav {
       display: flex;
       gap: 0.25rem;
-      background: #0f172a;
+      background: var(--bg-color);
       padding: 0.5rem 1.5rem;
       border-bottom: 1px solid var(--border);
     }
@@ -63,7 +75,7 @@ def get_index_html() -> str:
     }
     .nav-tab.active {
       background: var(--card-bg);
-      color: var(--accent);
+      color: var(--accent-text);
       border-color: var(--border);
     }
     .workspace-panel {
@@ -73,39 +85,17 @@ def get_index_html() -> str:
     .workspace-panel.active {
       display: block;
     }
-    .layout-grid {
-      display: grid;
-      grid-template-columns: 280px 1fr;
-      gap: 1.5rem;
-    }
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 1rem;
-    }
     .card {
       background: var(--card-bg);
       padding: 1.25rem;
       border-radius: 8px;
       border: 1px solid var(--border);
     }
-    .card-accordion-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-    }
-    .cmd-form {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      margin-top: 1rem;
-    }
     input, select {
       padding: 0.5rem;
-      background: #0f172a;
+      background: var(--field-bg);
       border: 1px solid var(--border);
-      color: #fff;
+      color: var(--text);
       border-radius: 4px;
     }
     button.send-btn {
@@ -133,6 +123,11 @@ def get_index_html() -> str:
       --card-bg: #ffffff;
       --text: #0f172a;
       --border: #cbd5e1;
+      --field-bg: #ffffff;
+      --muted: #475569;
+      --accent-text: #0369a1;
+      --good: #15803d;
+      --bad: #b91c1c;
     }
     body.compact-mode .card {
       padding: 0.5rem;
@@ -144,20 +139,16 @@ def get_index_html() -> str:
     }
     .badge-tx { background: #0284c7; color: #fff; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
     .badge-rx { background: #16a34a; color: #fff; padding: 2px 6px; border-radius: 4px; font-weight: bold; }
-    .badge-disc { background: #d97706; color: #fff; padding: 2px 8px; border-radius: 4px; font-weight: bold; font-family: monospace; font-size: 0.85rem; }
-    .tree-item { cursor: pointer; padding: 4px 8px; border-radius: 4px; user-select: none; }
-    .tree-item:hover { background: #334155; color: #38bdf8; }
-    .tree-node { margin-left: 12px; border-left: 1px dashed var(--border); padding-left: 8px; }
-  </style>
+/*DEVICE_CSS*/  </style>
 </head>
 <body>
   <header>
-    <div style="display: flex; align-items: center; gap: 1rem;">
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem;">
       <h2 style="margin: 0;">⚡ OmniUART Control Workbench</h2>
       <button onclick="document.body.classList.toggle('light-theme')" style="background:var(--card-bg); border:1px solid var(--border); color:var(--text); padding:5px 10px; border-radius:4px; cursor:pointer;">🌓 Theme</button>
       <button onclick="document.body.classList.toggle('compact-mode')" style="background:var(--card-bg); border:1px solid var(--border); color:var(--text); padding:5px 10px; border-radius:4px; cursor:pointer;">↕️ Compact</button>
       <label>Protocol: </label>
-      <select id="protocolSelect" onchange="loadProtocol(this.value)"></select>
+      <select id="protocolSelect" aria-label="Protocol" style="max-width: 260px;" onchange="loadProtocol(this.value)"></select>
       <button title="Live device console for this protocol" onclick="window.open('/dashboard/' + encodeURIComponent(currentProtoId), '_blank')" style="background:var(--card-bg); border:1px solid var(--border); color:var(--text); padding:5px 10px; border-radius:4px; cursor:pointer;">🎛 Device console</button>
       <button title="Visual Device UI designer for this protocol" onclick="window.open('/designer/' + encodeURIComponent(currentProtoId), '_blank')" style="background:var(--card-bg); border:1px solid var(--border); color:var(--text); padding:5px 10px; border-radius:4px; cursor:pointer;">✏️ UI designer</button>
     </div>
@@ -165,8 +156,8 @@ def get_index_html() -> str:
     <!-- Serial Port Connection Toolbar -->
     <div class="connection-bar">
       <span>🔌 Serial Port:</span>
-      <select id="portSelect"></select>
-      <select id="baudSelect">
+      <select id="portSelect" aria-label="Serial port" onchange="choosePort(this)"></select>
+      <select id="baudSelect" aria-label="Baud rate">
         <option value="9600">9600 bps</option>
         <option value="115200" selected>115200 bps</option>
         <option value="230400">230400 bps</option>
@@ -177,10 +168,12 @@ def get_index_html() -> str:
     </div>
   </header>
 
+  <!--DEVICE_BAR-->
+
   <!-- Top Workspace Navigation -->
   <div class="workspace-nav">
-    <button class="nav-tab active" onclick="switchWorkspace('dashboard')">📊 Dashboard</button>
-    <button class="nav-tab" onclick="switchWorkspace('catalog')">⚡ Command Catalog</button>
+    <button class="nav-tab active" onclick="switchWorkspace('device')">🎚 Device</button>
+    <button id="displayTab" class="nav-tab" onclick="switchWorkspace('display')" hidden>📟 Display</button>
     <button class="nav-tab" onclick="switchWorkspace('telemetry')">📈 Telemetry Plotter</button>
     <button class="nav-tab" onclick="switchWorkspace('scripts')">📜 Script Runner</button>
     <button class="nav-tab" onclick="switchWorkspace('comms')">📡 Comms Streamer</button>
@@ -188,56 +181,22 @@ def get_index_html() -> str:
 
   <!-- Workspace Panels -->
   <main>
-    <!-- Panel 1: Dashboard -->
-    <div id="panel-dashboard" class="workspace-panel active">
-      <div class="card">
-        <h3>📊 Auto-Run Diagnostics Dashboard</h3>
-        <p>Commands tagged <code>dashboard</code> automatically run on protocol selection to fetch version and status:</p>
-        <pre id="dashboardOutput" class="response-box">Loading dashboard diagnostics...</pre>
-        <button class="send-btn" onclick="refreshDashboard()">🔄 Refresh Dashboard</button>
-      </div>
-    </div>
-
-    <!-- Panel 2: Command Catalog -->
-    <div id="panel-catalog" class="workspace-panel">
-      <div class="layout-grid">
-        <!-- Side Tree Tag Navigator -->
-        <div>
-          <div class="card">
-            <h3 style="margin-top:0;">🌳 Protocol Tag Tree</h3>
-            <div id="tagTreeMenu">Loading command tree...</div>
-          </div>
-        </div>
-
-        <!-- Responsive Card Grid -->
-        <div>
-          <div class="card" style="margin-bottom: 1rem;">
-            <h3 style="margin: 0;">⚡ Command Dispatch Grid</h3>
-          </div>
-          <div id="allCommandsGrid" class="cards-grid">Select a protocol...</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Panel 3: Live Telemetry Line Plotter -->
+<!--DEVICE_PANELS-->
+    <!-- Telemetry: Live Telemetry Line Plotter -->
     <div id="panel-telemetry" class="workspace-panel">
       <div class="card">
         <h3>📈 Live Real-Time Telemetry Line Plotter</h3>
         <p>Real-time line charts plotting numeric parameter streams over time:</p>
         <div style="display:flex; gap: 1rem; align-items: center; margin-bottom: 1rem;">
           <label>Field Stream: </label>
-          <select id="telemetryFieldSelect">
-            <option value="temperature">temperature (°C)</option>
-            <option value="voltage">voltage (V)</option>
-            <option value="channel_reading">channel_reading (raw)</option>
-          </select>
+          <select id="telemetryFieldSelect"></select>
           <button class="send-btn" onclick="clearTelemetryPlot()">Clear Plot</button>
         </div>
         <canvas id="telemetryCanvas" width="900" height="350" style="background:#000; border-radius:6px; width:100%; border:1px solid var(--border);"></canvas>
       </div>
     </div>
 
-    <!-- Panel 4: Interactive Script Runner -->
+    <!-- Scripts: Interactive Script Runner -->
     <div id="panel-scripts" class="workspace-panel">
       <div class="card">
         <h3>📜 Interactive Automation Script Runner</h3>
@@ -251,7 +210,7 @@ def get_index_html() -> str:
       </div>
     </div>
 
-    <!-- Panel 5: Comms Panel Streamer -->
+    <!-- Comms: Comms Panel Streamer -->
     <div id="panel-comms" class="workspace-panel">
       <div class="card">
         <h3>📡 Real-Time Comms Traffic Monitor (WebSocket 60 FPS)</h3>
@@ -320,11 +279,14 @@ def get_index_html() -> str:
       document.querySelectorAll(".workspace-panel").forEach(p => p.classList.remove("active"));
       const targetPanel = document.getElementById(`panel-${panelId}`);
       if (targetPanel) targetPanel.classList.add("active");
-      if (event && event.target) event.target.classList.add("active");
+      const tab = document.querySelector(`.nav-tab[onclick="switchWorkspace('${panelId}')"]`);
+      if (tab) tab.classList.add("active");
+      if (panelId === "display" && isConnected) readDisplay();
     }
 
     async function init() {
       connectWebSocket();
+      setInterval(deviceTick, 1000);
       await loadSerialPorts();
       await loadScriptList();
 
@@ -339,7 +301,10 @@ def get_index_html() -> str:
         select.appendChild(opt);
       });
       if (data.protocols.length > 0) {
-        loadProtocol(data.protocols[0].filename);
+        const wanted = new URLSearchParams(window.location.search).get("protocol");
+        const found = data.protocols.find(p => wanted && [p.filename, p.filename.replace(/\\.[^.]+$/, ""), p.name].includes(wanted));
+        select.value = (found || data.protocols[0]).filename;
+        await loadProtocol(select.value);
       }
     }
 
@@ -358,10 +323,45 @@ def get_index_html() -> str:
       virtual.value = data.virtual_port;
       virtual.textContent = "virtual (SIMULATED device)";
       select.appendChild(virtual);
+      const other = document.createElement("option");
+      other.value = "other";
+      other.textContent = "Other address...";
+      select.appendChild(other);
+      showConnection((await (await fetch("/api/serial/status")).json()).connection);
+    }
+
+    function choosePort(select) {
+      if (select.value !== "other") return;
+      const address = prompt("Port name or address, for example socket://192.168.1.20:4001");
+      if (address) selectValue("portSelect", address.trim(), address.trim());
+      else select.selectedIndex = 0;
+    }
+
+    function selectValue(id, value, label) {
+      const select = document.getElementById(id);
+      if (![...select.options].some(o => o.value === String(value))) {
+        const opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = label;
+        select.appendChild(opt);
+      }
+      select.value = value;
+    }
+
+    // The link belongs to the server, so a reloaded page shows the link that is already open.
+    function showConnection(state) {
+      isConnected = state.connected;
+      const btn = document.getElementById("connectBtn");
+      btn.textContent = isConnected ? "DISCONNECT" : "CONNECT";
+      btn.style.background = isConnected ? "#ef4444" : "var(--accent)";
+      if (isConnected) {
+        selectValue("portSelect", state.port, state.port);
+        selectValue("baudSelect", state.baudrate, `${state.baudrate} bps`);
+        document.getElementById("readOnlyCheck").checked = state.read_only;
+      }
     }
 
     async function toggleSerialConnect() {
-      const btn = document.getElementById("connectBtn");
       const port = document.getElementById("portSelect").value;
       const baud = parseInt(document.getElementById("baudSelect").value);
       const res = isConnected
@@ -377,9 +377,9 @@ def get_index_html() -> str:
         return;
       }
       const data = await res.json();
-      isConnected = data.connection.connected;
-      btn.textContent = isConnected ? "DISCONNECT" : "CONNECT";
-      btn.style.background = isConnected ? "#ef4444" : "var(--accent)";
+      showConnection(data.connection);
+      forgetDevice();
+      refreshBar();
     }
 
     async function loadScriptList() {
@@ -406,150 +406,32 @@ def get_index_html() -> str:
 
     async function loadProtocol(protoId) {
       currentProtoId = protoId;
-      const res = await fetch(`/api/protocol/${protoId}`);
+      const res = await fetch(`/api/protocol/${encodeURIComponent(protoId)}`);
       const data = await res.json();
+      if (!res.ok) { alert(`Cannot open this protocol: ${data.detail}`); return; }
       currentSpec = data.spec;
 
-      renderTagTree(currentSpec.commands);
-      refreshDashboard();
-      renderCommands("allCommandsGrid", currentSpec.commands);
+      const baud = currentSpec.serial_config && currentSpec.serial_config.baudrate;
+      if (baud && !isConnected) selectValue("baudSelect", baud, `${baud} bps`);
+      fillTelemetryFields();
+      openDevice(currentSpec);
     }
 
-    function renderTagTree(commands) {
-      const treeContainer = document.getElementById("tagTreeMenu");
-      if (!treeContainer) return;
-
-      const tree = {};
-      commands.forEach(cmd => {
-        const tags = (cmd.tags && cmd.tags.length > 0) ? cmd.tags : ["general"];
-        tags.forEach(t => {
-          const parts = t.split("/");
-          let curr = tree;
-          parts.forEach((p, idx) => {
-            if (!curr[p]) curr[p] = { _cmds: [] };
-            if (idx === parts.length - 1) {
-              curr[p]._cmds.push(cmd);
-            }
-            curr = curr[p];
-          });
-        });
-      });
-
-      function buildHtml(node, prefix = "") {
-        let html = "";
-        for (const k in node) {
-          if (k === "_cmds") continue;
-          const fullPath = prefix ? `${prefix}/${k}` : k;
-          const cmdCount = node[k]._cmds.length;
-          html += `
-            <div class="tree-node">
-              <span class="tree-item" onclick="filterByTagPath('${fullPath}')">📁 <strong>${k}</strong> (${cmdCount})</span>
-              ${buildHtml(node[k], fullPath)}
-            </div>
-          `;
-        }
-        return html;
-      }
-
-      treeContainer.innerHTML = buildHtml(tree) || "<div>No tag hierarchy detected</div>";
+    function fillTelemetryFields() {
+      const names = new Map();
+      [...currentSpec.commands.map(c => c.response), ...(currentSpec.telemetry || [])].forEach(m => (m && m.fields || []).forEach(f => {
+        if (/^(u?int|float)/.test(f.type) && (f.fixed === null || f.fixed === undefined)) names.set(f.name, f.unit ? `${f.name} (${f.unit})` : f.name);
+      }));
+      document.getElementById("telemetryFieldSelect").replaceChildren(...[...names].map(([name, label]) => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = label;
+        return opt;
+      }));
+      clearTelemetryPlot();
     }
 
-    function filterByTagPath(tagPath) {
-      switchWorkspace('catalog');
-      const filtered = currentSpec.commands.filter(c => c.tags && c.tags.some(t => t.startsWith(tagPath)));
-      renderCommands("allCommandsGrid", filtered);
-    }
-
-    async function refreshDashboard() {
-      if (!currentProtoId) return;
-      const out = document.getElementById("dashboardOutput");
-      out.textContent = "Auto-running dashboard commands...";
-      const res = await fetch(`/api/dashboard/auto-run/${currentProtoId}`);
-      const data = await res.json();
-      out.textContent = JSON.stringify(data, null, 2);
-    }
-
-    function getDiscriminatorBadge(cmd) {
-      let badge = "";
-      if (cmd.parameters) {
-        const disc = cmd.parameters.find(p => p.role === "discriminator" || p.constValue !== undefined);
-        if (disc) {
-          const val = disc.constValue !== undefined ? disc.constValue : disc.default;
-          badge = `<span class="badge-disc">Opcode: ${disc.name}=${val}</span>`;
-        }
-      }
-      if (!badge && cmd.id !== undefined) {
-        const cmdIdStr = typeof cmd.id === 'number' ? `0x${cmd.id.toString(16).toUpperCase().padStart(2, '0')}` : cmd.id;
-        badge = `<span class="badge-disc">ID: ${cmdIdStr}</span>`;
-      }
-      return badge;
-    }
-
-    function renderCommands(containerId, commands) {
-      const container = document.getElementById(containerId);
-      if (!container) return;
-      container.innerHTML = "";
-      commands.forEach(cmd => {
-        const div = document.createElement("div");
-        div.className = "card";
-        const discBadge = getDiscriminatorBadge(cmd);
-        div.innerHTML = `
-          <div class="card-accordion-header">
-            <h4 style="margin:0;">${cmd.name} ${discBadge}</h4>
-            <span>▼</span>
-          </div>
-          <p style="font-size:0.9rem; color:#94a3b8;">${cmd.description || ''}</p>
-          <div class="cmd-form" id="form-${containerId}-${cmd.name}">
-            ${cmd.parameters.map(p => renderFormField(p)).join('')}
-            <button class="send-btn" onclick="sendCommand('${cmd.name}', 'form-${containerId}-${cmd.name}', 'resp-${containerId}-${cmd.name}')">SEND COMMAND</button>
-          </div>
-          <pre class="response-box" id="resp-${containerId}-${cmd.name}">Response payload...</pre>
-        `;
-        container.appendChild(div);
-      });
-    }
-
-    function renderFormField(p) {
-      if (p.options) {
-        const optsHtml = Object.entries(p.options).map(([k, v]) => `<option value="${k}">${k}: ${v}</option>`).join('');
-        return `<label>${p.name} (${p.type}): <select name="${p.name}">${optsHtml}</select></label>`;
-      } else if (p.type === 'bool') {
-        return `<label style="display:flex; align-items:center; gap:8px;">${p.name}: <input type="checkbox" name="${p.name}" ${p.default ? 'checked' : ''}></label>`;
-      } else if (p.min !== null && p.max !== null && p.min !== undefined && p.max !== undefined) {
-        return `<label>${p.name} [${p.min}..${p.max}] ${p.unit || ''}: <input type="range" name="${p.name}" min="${p.min}" max="${p.max}" value="${p.default || p.min}" oninput="this.nextElementSibling.value=this.value"> <output>${p.default || p.min}</output></label>`;
-      } else {
-        return `<label>${p.name} (${p.type}${p.unit ? ' ' + p.unit : ''}): <input type="text" name="${p.name}" value="${p.default !== null && p.default !== undefined ? p.default : ''}"></label>`;
-      }
-    }
-
-    async function sendCommand(cmdName, formId, respId) {
-      const form = document.getElementById(formId);
-      const respBox = document.getElementById(respId);
-      const inputs = form.querySelectorAll("input, select");
-      const params = {};
-      inputs.forEach(i => {
-        if (i.type === 'checkbox') params[i.name] = i.checked;
-        else params[i.name] = i.value;
-      });
-
-      respBox.textContent = `Sending ${cmdName}...`;
-      const post = (confirmed) => fetch(`/api/send/${currentProtoId}`, {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({command: cmdName, params: params, confirm: confirmed})
-      });
-      let res = await post(false);
-      if (res.status === 428) {
-        const need = await res.json();
-        if (!confirm(`${need.detail}\n\nSend it?`)) {
-          respBox.textContent = "Cancelled: not sent.";
-          return;
-        }
-        res = await post(true);
-      }
-      const data = await res.json();
-      respBox.textContent = JSON.stringify(data, null, 2);
-    }
+/*DEVICE_JS*/
 
     function updateTelemetryPlot(fields) {
       const selectedField = document.getElementById("telemetryFieldSelect").value;

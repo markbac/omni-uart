@@ -334,6 +334,20 @@ Commands can include semantic tags to drive auto-generated Win32 and web dashboa
 - `action:get` / `action:set`: Marks paired register access, rendering compact adjacent `[Get]` and `[Set]` buttons.
 - `widget:lcd_matrix`: Signals a segmented 16x2 green matrix character display widget for visual previewing.
 
+The web UI's *Device* page puts a command in one group for each tag (without a `tab:` prefix), and shows `get_x`/`read_x` and `set_x`/`write_x` as one row named *X*. The other tags in the preceding list and these reserved tags never become groups:
+
+| Tag | Use on | Effect |
+|---|---|---|
+| `ui:header` | a read | The value is always shown in the bar above every page. |
+| `ui:clock` | the read and the write of the device clock (UTC) | The clock runs in the bar. |
+| `ui:utc-offset-hours`, `ui:utc-offset-minutes` | reads | The device's time zone, for the local time in the bar. |
+| `ui:lcd` or `widget:lcd_matrix` | a read | The response fields are the lines on the *Display* page. |
+| `ui:button` | a command | The keys on the *Display* page. The options of the first parameter are the buttons. The options of the second one are the press: first short, then long. |
+| `ui:restarts` | a command | The device restarts instead of answering, so no reply is not an error. |
+| `ui:text` | a multipart write | The item can also be typed as text. |
+
+A number whose `unit` is `seconds since YYYY-MM-DD` is shown and entered as a date and time in UTC. Set `safety` and `safety_reason` with care: the page asks "Are you sure?" before a `mutating` or `destructive` command and shows the reason.
+
 ### 5.5 Centralized Enumerations via YAML Anchors
 Protocols with shared data item registers can define the register mapping once using a standard YAML anchor (`&DataItemId`) on `options:`. Subsequent commands then alias it with `options: *DataItemId`. This eliminates dictionary duplication, enforces consistent integer typing for AsyncAPI 2.6.0 export, and complies with Pydantic's strict root schema validation.
 
@@ -412,6 +426,8 @@ Each entry has:
 - `name`, `description`: identify the scheme.
 - `value_param`: the name of the whole value in `send`/`run` parameters and the web API. **Default: `data`**.
 - `max_data_per_packet`: the most data bytes in one packet. It can be smaller than the frame limit, for compatibility with older devices.
+- `max_data_first_packet`: the most data bytes in the first packet, when its longer header leaves less room. **Default: `max_data_per_packet`**.
+- `resync`: set it to `true` for a device that stays in the middle of a transfer that was cancelled or failed. A refused first write packet is then sent once more, and a read asks for packets until the device starts again from the first one. **Default: `false`**.
 - `first_packet_number`: the number of the first packet. **Default: `0`**.
 - `retries`: how often a packet that was not acknowledged (a timeout or an invalid reply) is sent again. A NAK is never retried. **Default: `0`**.
 - `message_crc`: the CRC parameters of the whole-message CRC and of the running CRC (the same keys as `framing.integrity`, without `covers`).
@@ -466,6 +482,34 @@ Behaviour:
 - Any gap, out-of-order packet, packet count, message id or length mismatch, bad CRC or NAK ends the transfer at once with a message that names the packet. It is reported as `invalid_response` or `device_error`, not as a timeout.
 - Progress, cancel and history use the generic transfer manager, the same as file transfers.
 - The dissector shows the packet field's header fields (`packet.packet_number`, `packet.message_id`, and so on) and says whether the first or following layout applies.
+
+### 6.3 Block transfers (files and logs without packet headers)
+
+Some devices move a file by repeating an ordinary command. Examples are a flash write with an address, and a log read that returns the next part each time. The top-level `block_transfers` list describes these commands. They then upload and download with progress and cancel, like a multipart item.
+
+| Key | Meaning |
+|---|---|
+| `name`, `description` | Identify the transfer. |
+| `direction` | `write` (host to device) or `read` (device to host). |
+| `command` | The command that is repeated. It cannot also be a multipart command. |
+| `block_size` | Write: the data bytes in one block. |
+| `offset_param`, `data_param` | Write: the parameters for the byte offset and the block. **Defaults: `offset`, `data`**. Set `offset_param` to `null` for a device that counts for itself. |
+| `pad` | Write: the byte that fills the last block, for a device that accepts only full blocks. |
+| `retries` | Write: how often a block without a valid reply is sent again. A refused block is never repeated. **Default: `2`**. |
+| `size_command`, `size_field` | Read: the command that returns the total size and rewinds the device, and its response field. **Default field: `size`**. |
+| `data_field` | Read: the `bytes` response field with the next part. **Default: `data`**. |
+
+```yaml
+block_transfers:
+  - { name: "firmware image", direction: "write", command: "write_image", block_size: 128, pad: 255 }
+  - { name: "event log", direction: "read", command: "read_log", size_command: "get_log_size" }
+```
+
+A part of a read has no number, so a lost reply ends the read with an error. It is never asked for again, because the device would then send the following part.
+
+### 6.4 Late replies
+
+A reply often does not say which request it answers. After a timeout, the next request is held back so that the late reply can arrive. It waits as long as the request that timed out did, but at most one second. It then drops everything that has arrived, except telemetry. A reply that is later than this can still be taken for the wrong answer. When the protocol has a field that identifies the request, use `correlate`.
 
 ## 7. AsyncAPI 2.6.0 Specification Generation & Tooling
 

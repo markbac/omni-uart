@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import time
 from pathlib import Path
@@ -43,10 +44,11 @@ consoles = ConsoleRegistry()
 
 async def broadcast_packet(packet_data: Dict[str, Any]) -> None:
     """Broadcast raw/decoded packet event to all connected WebSocket UI clients."""
+    text = json.dumps(packet_data, default=str)  # before the loop: a bad event must not look like a closed page
     disconnected = set()
     for ws in list(active_connections):
         try:
-            await ws.send_json(packet_data)
+            await ws.send_text(text)
         except Exception:
             disconnected.add(ws)
     active_connections.difference_update(disconnected)
@@ -66,7 +68,6 @@ async def websocket_serial_stream(websocket: WebSocket) -> None:
         while True:
             raw_text = await websocket.receive_text()
             try:
-                import json
                 msg = json.loads(raw_text)
                 if msg.get("action") == "clear":
                     recorder.clear()
@@ -122,6 +123,13 @@ def list_serial_ports() -> Dict[str, Any]:
 @router.post("/api/serial/connect")
 async def connect_serial(req: SerialConnectRequest) -> Dict[str, Any]:
     """Open the requested serial port (or the labelled simulated device), replacing any open link."""
+    serial_config = None
+    if req.protocol:
+        try:
+            chosen = catalog.get_protocol(req.protocol)
+            serial_config = chosen.serial_config if chosen is not None else None
+        except ValueError:
+            pass  # reported below for the virtual device; a real port opens with the default settings
     if req.port == VIRTUAL_PORT:
         try:
             known = bool(req.protocol) and catalog.get_protocol(req.protocol or "") is not None
@@ -131,7 +139,7 @@ async def connect_serial(req: SerialConnectRequest) -> Dict[str, Any]:
             raise HTTPException(status_code=422, detail="The virtual device needs a valid 'protocol' to simulate.")
     consoles.connection_lost()  # values read over the previous link are no longer current
     try:
-        await connection.connect(req.port, req.baudrate, req.rts, req.dtr, req.read_only)
+        await connection.connect(req.port, req.baudrate, req.rts, req.dtr, req.read_only, serial_config)
     except Exception as exc:  # noqa: BLE001 - port missing, busy or not permitted
         raise HTTPException(status_code=400, detail=f"Cannot open port '{req.port}': {exc}") from exc
     return {"status": "success", "connection": connection.state()}
@@ -576,7 +584,7 @@ async def start_transfer(identifier: str, req: TransferRequest) -> Dict[str, Any
 
 @router.post("/api/device/{identifier}/multipart")
 async def start_multipart(identifier: str, req: MultipartRequest) -> Dict[str, Any]:
-    """Write (Set) or read (Get) an item larger than one frame; poll ``GET .../transfer/{job_id}`` for progress.
+    """Write (Set) or read (Get) an item larger than one frame, or a block transfer; poll ``GET .../transfer/{job_id}`` for progress.
 
     A finished read returns the value in ``data_base64``. 404 unknown command, 422 not a multipart
     command or bad value, 403 read-only link for a write, 428 not confirmed, 409 not connected or busy.
@@ -585,13 +593,18 @@ async def start_multipart(identifier: str, req: MultipartRequest) -> Dict[str, A
     import base64
     import binascii
 
+    from omniuart.core.block_transfer import BlockTransfer
     from omniuart.core.multipart import MultipartOutcome, MultipartTransfer
 
     spec, cmd = _resolve(identifier, req.command)
     found = spec.multipart_for(cmd)
-    if found is None:
-        raise HTTPException(status_code=422, detail=f"'{cmd.name}' does not use a multipart definition")
-    mp, direction = found
+    blocks = spec.block_transfer_for(cmd)
+    if found is not None:
+        name, direction = found[0].name, found[1]
+    elif blocks is not None:
+        name, direction = blocks.name, blocks.direction
+    else:
+        raise HTTPException(status_code=422, detail=f"'{cmd.name}' does not use a multipart or block transfer definition")
     params = dict(req.params)
     data: Optional[bytes] = None
     if direction == "write":
@@ -613,8 +626,8 @@ async def start_multipart(identifier: str, req: MultipartRequest) -> Dict[str, A
     if console.active_transfer() is not None:
         raise HTTPException(status_code=409, detail="a transfer is already running for this device")
 
-    transfer = MultipartTransfer(spec, cmd)
-    job = console.add_transfer(cmd.name, f"{mp.name} ({direction})", transfer, kind=f"multipart_{direction}")
+    transfer: Any = MultipartTransfer(spec, cmd) if found is not None else BlockTransfer(spec, cmd)
+    job = console.add_transfer(cmd.name, f"{name} ({direction})", transfer, kind=f"multipart_{direction}")
 
     async def run() -> Any:
         temp = SessionRecorder()

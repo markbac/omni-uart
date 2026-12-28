@@ -59,7 +59,6 @@ def test_ui_index_html_renders_workspace_tabs_and_plotter():
     html = response.text
     assert "workspace-nav" in html
     assert "telemetryCanvas" in html
-    assert "tagTreeMenu" in html
-    assert "renderTagTree" in html
-    assert "getDiscriminatorBadge" in html
-    assert "badge-disc" in html
+    for part in ("groupNav", "itemRows", "deviceIdentity", "deviceClock", "panel-display", "askDialog"):
+        assert f'id="{part}"' in html
+    assert "DEVICE_" not in html  # every placeholder is filled in
