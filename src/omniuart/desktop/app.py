@@ -128,6 +128,8 @@ class OmniUARTDesktopApp(tk.Tk):
         style.configure("TButton", background="#3b82f6", foreground="#ffffff", font=("Segoe UI", 9, "bold"), padding=5)
         style.map("TButton", background=[("active", "#2563eb"), ("disabled", "#475569")])
         style.configure("TCombobox", fieldbackground="#1e293b", background="#334155", foreground=fg_color)
+        # clam maps the readonly state to a light grey field, which hides the light text.
+        style.map("TCombobox", fieldbackground=[("readonly", "#1e293b")], foreground=[("readonly", fg_color)])
         style.configure("TEntry", fieldbackground="#1e293b", foreground=fg_color)
         style.configure("TNotebook", background=bg_color, borderwidth=0)
         style.configure("TNotebook.Tab", background="#1e293b", foreground="#94a3b8", padding=[12, 6], font=("Segoe UI", 9, "bold"))
