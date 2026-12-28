@@ -1,0 +1,1355 @@
+schema_version: "1.0.0"
+metadata:
+  name: "IoTMultiSensor"
+  version: "1.0.0"
+  description: "Demonstration indoor sensor: climate, air quality, presence, light, sound, display, firmware update and logs"
+  author: "OmniUART"
+
+# A made-up device that uses every part of the web UI's Device page. The "virtual" port simulates it
+# (omniuart.core.multi_sensor), so it needs no hardware:
+#
+#   omniuart ui iot_multi_sensor        then choose the port "virtual" and select CONNECT
+#
+# One read command and one write command carry a 16-bit item number. Each item is one or two entries
+# below: get_<item> and set_<item>. The first tag is the group on the page; "ui:" tags are reserved
+# (see section 5.4 of the protocol schema specification).
+
+serial_config:
+  baudrate: 115200
+  bytesize: 8
+  parity: "none"
+  stopbits: 1
+  flow_control: "none"
+  timeout_ms: 1000
+
+framing:
+  type: "binary"
+  header: [0xC3, 0x3C]
+  length: {type: "uint16", endian: "big", includes: "payload_only"}
+  command_id: {type: "uint8"}
+  integrity: {algorithm: "crc16_ccitt_false", endian: "big"}
+
+error_replies:
+  - {id: 0xE1, name: "UNKNOWN_ITEM", description: "The sensor does not know this item."}
+  - {id: 0xE2, name: "LOCKED", description: "The settings are locked. Unlock them in the Security group first."}
+  - {id: 0xE3, name: "BAD_VALUE", description: "The value is out of range."}
+  - {id: 0xE4, name: "NOT_NOW", description: "This is not allowed now. Check the steps before it."}
+
+commands:
+  # ---- 0x01xx
+  - name: "get_device_name"
+    id: 0x10
+    description: "A name of your choice"
+    tags: ["Identity", "ui:header"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0101}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "device_name", type: "string"}
+
+  - name: "set_device_name"
+    id: 0x20
+    description: "A name of your choice"
+    tags: ["Identity", "ui:header"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0101}
+      - {name: "device_name", type: "string"}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_serial_number"
+    id: 0x10
+    description: "Factory serial number"
+    tags: ["Identity", "ui:header"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0102}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "serial_number", type: "string"}
+
+  - name: "get_model"
+    id: 0x10
+    description: "Model"
+    tags: ["Identity"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0103}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "model", type: "string"}
+
+  - name: "get_firmware_version"
+    id: 0x10
+    description: "Installed firmware"
+    tags: ["Identity", "ui:header"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0104}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "firmware_version", type: "string"}
+
+  - name: "get_hardware_version"
+    id: 0x10
+    description: "Circuit board version"
+    tags: ["Identity"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0105}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "hardware_version", type: "string"}
+
+  - name: "get_location"
+    id: 0x10
+    description: "Where the sensor is"
+    tags: ["Identity"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0106}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "location", type: "string"}
+
+  - name: "set_location"
+    id: 0x20
+    description: "Where the sensor is"
+    tags: ["Identity"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0106}
+      - {name: "location", type: "string"}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  # ---- 0x02xx
+  - name: "get_temperature"
+    id: 0x10
+    description: "Air temperature"
+    tags: ["Climate"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0201}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "temperature", type: "float32", endian: "big", unit: "°C"}
+
+  - name: "get_humidity"
+    id: 0x10
+    description: "Relative humidity"
+    tags: ["Climate"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0202}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "humidity", type: "float32", endian: "big", unit: "%"}
+
+  - name: "get_pressure"
+    id: 0x10
+    description: "Air pressure"
+    tags: ["Climate"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0203}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "pressure", type: "float32", endian: "big", unit: "hPa"}
+
+  - name: "get_dew_point"
+    id: 0x10
+    description: "Calculated from temperature and humidity"
+    tags: ["Climate"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0204}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "dew_point", type: "float32", endian: "big", unit: "°C"}
+
+  - name: "get_temperature_offset"
+    id: 0x10
+    description: "Added to each temperature reading"
+    tags: ["Climate"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0205}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "temperature_offset", type: "float32", endian: "big", unit: "°C"}
+
+  - name: "set_temperature_offset"
+    id: 0x20
+    description: "Added to each temperature reading"
+    tags: ["Climate"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0205}
+      - {name: "temperature_offset", type: "float32", endian: "big", unit: "°C", min: -5, max: 5}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_humidity_offset"
+    id: 0x10
+    description: "Added to each humidity reading"
+    tags: ["Climate"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0206}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "humidity_offset", type: "float32", endian: "big", unit: "%"}
+
+  - name: "set_humidity_offset"
+    id: 0x20
+    description: "Added to each humidity reading"
+    tags: ["Climate"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0206}
+      - {name: "humidity_offset", type: "float32", endian: "big", unit: "%", min: -10, max: 10}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  # ---- 0x03xx
+  - name: "get_air_quality"
+    id: 0x10
+    description: "The worst of the readings in this group"
+    tags: ["Air quality", "ui:header"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0301}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "air_quality", type: "enum", options: {0: "Good", 1: "Fair", 2: "Poor", 3: "Very poor"}}
+
+  - name: "get_co2"
+    id: 0x10
+    description: "Carbon dioxide"
+    tags: ["Air quality"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0302}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "co2", type: "uint16", endian: "big", unit: "ppm"}
+
+  - name: "get_voc_index"
+    id: 0x10
+    description: "Volatile organic compounds, 100 is normal"
+    tags: ["Air quality"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0303}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "voc_index", type: "uint16", endian: "big"}
+
+  - name: "get_nox_index"
+    id: 0x10
+    description: "Nitrogen oxides, 1 is normal"
+    tags: ["Air quality"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0304}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "nox_index", type: "uint16", endian: "big"}
+
+  - name: "get_particles"
+    id: 0x10
+    description: "Particles in the air"
+    tags: ["Air quality"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0305}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "pm1", type: "float32", endian: "big", unit: "µg/m³"}
+        - {name: "pm2_5", type: "float32", endian: "big", unit: "µg/m³"}
+        - {name: "pm10", type: "float32", endian: "big", unit: "µg/m³"}
+
+  - name: "get_co2_alarm_limit"
+    id: 0x10
+    description: "The alarm starts at this level"
+    tags: ["Air quality"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0306}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "co2_alarm_limit", type: "uint16", endian: "big", unit: "ppm"}
+
+  - name: "set_co2_alarm_limit"
+    id: 0x20
+    description: "The alarm starts at this level"
+    tags: ["Air quality"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0306}
+      - {name: "co2_alarm_limit", type: "uint16", endian: "big", unit: "ppm", min: 600, max: 5000}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_fan_mode"
+    id: 0x10
+    description: "The fan that moves air past the particle sensor"
+    tags: ["Air quality"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0307}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "fan_mode", type: "enum", options: {0: "Off", 1: "Automatic", 2: "Always on"}}
+
+  - name: "set_fan_mode"
+    id: 0x20
+    description: "The fan that moves air past the particle sensor"
+    tags: ["Air quality"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0307}
+      - {name: "fan_mode", type: "enum", options: {0: "Off", 1: "Automatic", 2: "Always on"}}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "calibrate_co2"
+    id: 0x20
+    description: "Set the CO2 sensor to outdoor air"
+    tags: ["Air quality"]
+    safety: "mutating"
+    safety_reason: "Put the sensor in fresh outdoor air for 5 minutes first. A wrong calibration makes later readings wrong."
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0308}
+    response:
+      id: 0xA0
+      timeout_ms: 3000
+      fields: []
+
+  # ---- 0x04xx
+  - name: "get_presence"
+    id: 0x10
+    description: "Somebody is in the room"
+    tags: ["Presence"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0401}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "presence", type: "enum", options: {0: "Empty", 1: "Occupied"}}
+
+  - name: "get_movement"
+    id: 0x10
+    description: "How the person moves"
+    tags: ["Presence"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0402}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "movement", type: "enum", options: {0: "None", 1: "Still", 2: "Moving"}}
+
+  - name: "get_distance"
+    id: 0x10
+    description: "To the nearest person"
+    tags: ["Presence"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0403}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "distance", type: "float32", endian: "big", unit: "m"}
+
+  - name: "get_people_count"
+    id: 0x10
+    description: "People in the room"
+    tags: ["Presence"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0404}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "people_count", type: "uint8"}
+
+  - name: "get_breathing_rate"
+    id: 0x10
+    description: "Of a person who sits still, or 0"
+    tags: ["Presence"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0405}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "breathing_rate", type: "uint8", unit: "per minute"}
+
+  - name: "get_presence_sensitivity"
+    id: 0x10
+    description: "Higher finds smaller movements"
+    tags: ["Presence"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0406}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "presence_sensitivity", type: "uint8", unit: "%"}
+
+  - name: "set_presence_sensitivity"
+    id: 0x20
+    description: "Higher finds smaller movements"
+    tags: ["Presence"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0406}
+      - {name: "presence_sensitivity", type: "uint8", unit: "%", min: 0, max: 100}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_detection_range"
+    id: 0x10
+    description: "People further away are ignored"
+    tags: ["Presence"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0407}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "detection_range", type: "float32", endian: "big", unit: "m"}
+
+  - name: "set_detection_range"
+    id: 0x20
+    description: "People further away are ignored"
+    tags: ["Presence"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0407}
+      - {name: "detection_range", type: "float32", endian: "big", unit: "m", min: 0.5, max: 8}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_empty_delay"
+    id: 0x10
+    description: "Time without a person before the room is empty"
+    tags: ["Presence"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0408}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "empty_delay", type: "uint16", endian: "big", unit: "s"}
+
+  - name: "set_empty_delay"
+    id: 0x20
+    description: "Time without a person before the room is empty"
+    tags: ["Presence"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0408}
+      - {name: "empty_delay", type: "uint16", endian: "big", unit: "s", min: 5, max: 3600}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  # ---- 0x05xx
+  - name: "get_light_level"
+    id: 0x10
+    description: "Light in the room"
+    tags: ["Light and sound"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0501}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "light_level", type: "float32", endian: "big", unit: "lx"}
+
+  - name: "get_colour_temperature"
+    id: 0x10
+    description: "Colour of the light"
+    tags: ["Light and sound"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0502}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "colour_temperature", type: "uint16", endian: "big", unit: "K"}
+
+  - name: "get_sound_level"
+    id: 0x10
+    description: "Sound in the room. No sound is recorded."
+    tags: ["Light and sound"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0503}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "sound_level", type: "float32", endian: "big", unit: "dB"}
+
+  - name: "get_status_light"
+    id: 0x10
+    description: "The light on the front"
+    tags: ["Light and sound"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0504}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "status_light", type: "enum", options: {0: "Off", 1: "Dim", 2: "Bright"}}
+
+  - name: "set_status_light"
+    id: 0x20
+    description: "The light on the front"
+    tags: ["Light and sound"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0504}
+      - {name: "status_light", type: "enum", options: {0: "Off", 1: "Dim", 2: "Bright"}}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_status_light_colour"
+    id: 0x10
+    description: "Red, green and blue"
+    tags: ["Light and sound"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0505}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "red", type: "uint8"}
+        - {name: "green", type: "uint8"}
+        - {name: "blue", type: "uint8"}
+
+  - name: "set_status_light_colour"
+    id: 0x20
+    description: "Red, green and blue"
+    tags: ["Light and sound"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0505}
+      - {name: "red", type: "uint8", min: 0, max: 255}
+      - {name: "green", type: "uint8", min: 0, max: 255}
+      - {name: "blue", type: "uint8", min: 0, max: 255}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  # ---- 0x06xx
+  - name: "get_clock"
+    id: 0x10
+    description: "The sensor's clock"
+    tags: ["Time", "ui:clock"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0601}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "clock", type: "uint32", endian: "big", unit: "seconds since 1970-01-01"}
+
+  - name: "set_clock"
+    id: 0x20
+    description: "The sensor's clock"
+    tags: ["Time", "ui:clock"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0601}
+      - {name: "clock", type: "uint32", endian: "big", unit: "seconds since 1970-01-01"}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_time_zone_hours"
+    id: 0x10
+    description: "Hours from UTC"
+    tags: ["Time", "ui:utc-offset-hours"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0602}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "time_zone_hours", type: "int8"}
+
+  - name: "set_time_zone_hours"
+    id: 0x20
+    description: "Hours from UTC"
+    tags: ["Time"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0602}
+      - {name: "time_zone_hours", type: "int8", min: -12, max: 14}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_time_zone_minutes"
+    id: 0x10
+    description: "Minutes added to the hours"
+    tags: ["Time", "ui:utc-offset-minutes"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0603}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "time_zone_minutes", type: "int8"}
+
+  - name: "set_time_zone_minutes"
+    id: 0x20
+    description: "Minutes added to the hours"
+    tags: ["Time"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0603}
+      - {name: "time_zone_minutes", type: "int8", min: 0, max: 59}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_uptime"
+    id: 0x10
+    description: "Since the last restart"
+    tags: ["Time"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0604}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "uptime", type: "uint32", endian: "big", unit: "s"}
+
+  # ---- 0x07xx
+  - name: "get_display_brightness"
+    id: 0x10
+    description: "Backlight"
+    tags: ["Display"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0701}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "display_brightness", type: "uint8", unit: "%"}
+
+  - name: "set_display_brightness"
+    id: 0x20
+    description: "Backlight"
+    tags: ["Display"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0701}
+      - {name: "display_brightness", type: "uint8", unit: "%", min: 0, max: 100}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_temperature_unit"
+    id: 0x10
+    description: "On the sensor's own display"
+    tags: ["Display"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0702}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "temperature_unit", type: "enum", options: {0: "Celsius", 1: "Fahrenheit"}}
+
+  - name: "set_temperature_unit"
+    id: 0x20
+    description: "On the sensor's own display"
+    tags: ["Display"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0702}
+      - {name: "temperature_unit", type: "enum", options: {0: "Celsius", 1: "Fahrenheit"}}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_display_text"
+    id: 0x10
+    description: "What the display shows now"
+    tags: ["Display", "ui:lcd"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0703}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "line_1", type: "string", length: 16}
+        - {name: "line_2", type: "string", length: 16}
+
+  - name: "press_button"
+    id: 0x20
+    description: "The same as a press of the button on the sensor. A: next page, long: change the unit. B: page before, long: silence the alarm."
+    tags: ["Display", "ui:button"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0704}
+      - {name: "button", type: "enum", options: {0: "A", 1: "B"}}
+      - {name: "press", type: "enum", options: {0: "Short", 1: "Long"}}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  # ---- 0x08xx
+  - name: "get_alarm_state"
+    id: 0x10
+    description: "The alarm that is active"
+    tags: ["Alarms"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0801}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "alarm_state", type: "enum", options: {0: "None", 1: "CO2 high", 2: "Temperature high", 3: "Battery low"}}
+
+  - name: "get_temperature_alarm_limit"
+    id: 0x10
+    description: "The alarm starts at this temperature"
+    tags: ["Alarms"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0802}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "temperature_alarm_limit", type: "float32", endian: "big", unit: "°C"}
+
+  - name: "set_temperature_alarm_limit"
+    id: 0x20
+    description: "The alarm starts at this temperature"
+    tags: ["Alarms"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0802}
+      - {name: "temperature_alarm_limit", type: "float32", endian: "big", unit: "°C", min: -20, max: 60}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_alarm_sound"
+    id: 0x10
+    description: "Sound the buzzer in an alarm"
+    tags: ["Alarms"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0803}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "alarm_sound", type: "enum", options: {0: "Off", 1: "On"}}
+
+  - name: "set_alarm_sound"
+    id: 0x20
+    description: "Sound the buzzer in an alarm"
+    tags: ["Alarms"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0803}
+      - {name: "alarm_sound", type: "enum", options: {0: "Off", 1: "On"}}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_alarm_volume"
+    id: 0x10
+    description: "Buzzer volume"
+    tags: ["Alarms"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0804}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "alarm_volume", type: "uint8", unit: "%"}
+
+  - name: "set_alarm_volume"
+    id: 0x20
+    description: "Buzzer volume"
+    tags: ["Alarms"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0804}
+      - {name: "alarm_volume", type: "uint8", unit: "%", min: 0, max: 100}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "test_buzzer"
+    id: 0x20
+    description: "Sound the buzzer for one second"
+    tags: ["Alarms"]
+    safety: "mutating"
+    safety_reason: "The buzzer is loud."
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0805}
+    response:
+      id: 0xA0
+      timeout_ms: 3000
+      fields: []
+
+  # ---- 0x09xx
+  - name: "get_battery_level"
+    id: 0x10
+    description: "Charge that is left"
+    tags: ["Power"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0901}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "battery_level", type: "uint8", unit: "%"}
+
+  - name: "get_battery_voltage"
+    id: 0x10
+    description: "Battery voltage"
+    tags: ["Power"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0902}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "battery_voltage", type: "float32", endian: "big", unit: "V"}
+
+  - name: "get_power_source"
+    id: 0x10
+    description: "What powers the sensor now"
+    tags: ["Power"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0903}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "power_source", type: "enum", options: {0: "Battery", 1: "USB"}}
+
+  - name: "get_low_power_mode"
+    id: 0x10
+    description: "Measure less often to save the battery"
+    tags: ["Power"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0904}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "low_power_mode", type: "enum", options: {0: "Off", 1: "On"}}
+
+  - name: "set_low_power_mode"
+    id: 0x20
+    description: "Measure less often to save the battery"
+    tags: ["Power"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0904}
+      - {name: "low_power_mode", type: "enum", options: {0: "Off", 1: "On"}}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_measurement_interval"
+    id: 0x10
+    description: "Time between measurements"
+    tags: ["Power"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0905}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "measurement_interval", type: "uint16", endian: "big", unit: "s"}
+
+  - name: "set_measurement_interval"
+    id: 0x20
+    description: "Time between measurements"
+    tags: ["Power"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0905}
+      - {name: "measurement_interval", type: "uint16", endian: "big", unit: "s", min: 1, max: 3600}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  # ---- 0x0Axx
+  - name: "get_wifi_name"
+    id: 0x10
+    description: "Wi-Fi network"
+    tags: ["Network"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0A01}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "wifi_name", type: "string"}
+
+  - name: "set_wifi_name"
+    id: 0x20
+    description: "Wi-Fi network"
+    tags: ["Network"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0A01}
+      - {name: "wifi_name", type: "string"}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "set_wifi_password"
+    id: 0x20
+    description: "Can be written, but never read back"
+    tags: ["Network"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0A02}
+      - {name: "wifi_password", type: "string"}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_signal_strength"
+    id: 0x10
+    description: "Wi-Fi signal"
+    tags: ["Network"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0A03}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "signal_strength", type: "int8", unit: "dBm"}
+
+  - name: "get_ip_address"
+    id: 0x10
+    description: "Given by the network"
+    tags: ["Network"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0A04}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "ip_address", type: "string"}
+
+  - name: "get_server_address"
+    id: 0x10
+    description: "Where the readings go"
+    tags: ["Network"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0A05}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "server_address", type: "string"}
+
+  - name: "set_server_address"
+    id: 0x20
+    description: "Where the readings go"
+    tags: ["Network"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0A05}
+      - {name: "server_address", type: "string"}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_automatic_reports"
+    id: 0x10
+    description: "Send an air_report message by itself, at most every 5 seconds"
+    tags: ["Network"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0A06}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "automatic_reports", type: "enum", options: {0: "Off", 1: "On"}}
+
+  - name: "set_automatic_reports"
+    id: 0x20
+    description: "Send an air_report message by itself, at most every 5 seconds"
+    tags: ["Network"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0A06}
+      - {name: "automatic_reports", type: "enum", options: {0: "Off", 1: "On"}}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  # ---- 0x0Bxx
+  - name: "get_settings_lock"
+    id: 0x10
+    description: "When locked, the sensor refuses every other change"
+    tags: ["Security"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0B01}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "settings_lock", type: "enum", options: {0: "Unlocked", 1: "Locked"}}
+
+  - name: "set_settings_lock"
+    id: 0x20
+    description: "When locked, the sensor refuses every other change"
+    tags: ["Security"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0B01}
+      - {name: "settings_lock", type: "enum", options: {0: "Unlocked", 1: "Locked"}}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "get_server_certificate"
+    id: 0x10
+    description: "Certificate of the server, in several packets"
+    tags: ["Security"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0B02}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "packet", type: "bytes"}
+
+  - name: "set_server_certificate"
+    id: 0x20
+    description: "Certificate of the server, in several packets"
+    tags: ["Security"]
+    safety: "mutating"
+    safety_reason: "The sensor cannot connect with a wrong certificate."
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0B02}
+      - {name: "packet", type: "bytes"}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  # ---- 0x0Cxx
+  - name: "allow_update"
+    id: 0x20
+    description: "Step 1: open the update window"
+    tags: ["Firmware update"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0C01}
+    response:
+      id: 0xA0
+      timeout_ms: 3000
+      fields: []
+
+  - name: "erase_update_storage"
+    id: 0x20
+    description: "Step 2: make room for the new image"
+    tags: ["Firmware update"]
+    safety: "destructive"
+    safety_reason: "Erases an image that was uploaded before."
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0C02}
+    response:
+      id: 0xA0
+      timeout_ms: 3000
+      fields: []
+
+  - name: "write_firmware_image"
+    id: 0x20
+    description: "Step 3: the new image, in blocks of 256 bytes"
+    tags: ["Firmware update"]
+    safety: "mutating"
+    safety_reason: "Writes the update storage."
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0C03}
+      - {name: "offset", type: "uint32", endian: "big"}
+      - {name: "data", type: "bytes", length: 256}
+    response:
+      id: 0xA0
+      timeout_ms: 500
+      fields: []
+
+  - name: "install_firmware"
+    id: 0x20
+    description: "Step 4: start the new image"
+    tags: ["Firmware update", "ui:restarts"]
+    safety: "destructive"
+    safety_reason: "The sensor installs the image and restarts."
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0C04}
+    response:
+      id: 0xA0
+      timeout_ms: 3000
+      fields: []
+
+  # ---- 0x0Dxx
+  - name: "get_event_log_size"
+    id: 0x10
+    description: "Also starts the log from the beginning"
+    tags: ["Logs"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0D01}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "size", type: "uint32", endian: "big", unit: "bytes"}
+
+  - name: "read_event_log"
+    id: 0x10
+    description: "The next part of the log"
+    tags: ["Logs"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0D02}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "data", type: "bytes"}
+
+  - name: "clear_event_log"
+    id: 0x20
+    description: "Erase the log"
+    tags: ["Logs"]
+    safety: "destructive"
+    safety_reason: "The log cannot be recovered."
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0D03}
+    response:
+      id: 0xA0
+      timeout_ms: 3000
+      fields: []
+
+  # ---- 0x0Exx
+  - name: "get_self_test_result"
+    id: 0x10
+    description: "Result of the last self-test"
+    tags: ["Test and reset"]
+    safety: "read_only"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0E01}
+    response:
+      id: 0x90
+      timeout_ms: 500
+      fields:
+        - {name: "self_test_result", type: "enum", options: {0: "Not run", 1: "Passed", 2: "Failed"}}
+
+  - name: "run_self_test"
+    id: 0x20
+    description: "Check every sensor"
+    tags: ["Test and reset"]
+    safety: "idempotent"
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0E02}
+    response:
+      id: 0xA0
+      timeout_ms: 3000
+      fields: []
+
+  - name: "restart"
+    id: 0x20
+    description: "Restart the sensor"
+    tags: ["Test and reset", "ui:restarts"]
+    safety: "destructive"
+    safety_reason: "The sensor stops measuring for a few seconds."
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0E03}
+    response:
+      id: 0xA0
+      timeout_ms: 3000
+      fields: []
+
+  - name: "factory_reset"
+    id: 0x20
+    description: "Return to the settings from the factory"
+    tags: ["Test and reset"]
+    safety: "destructive"
+    safety_reason: "Every setting is lost. The log and the clock stay."
+    parameters:
+      - {name: "item", type: "uint16", endian: "big", fixed: 0x0E04}
+    response:
+      id: 0xA0
+      timeout_ms: 3000
+      fields: []
+
+telemetry:
+  - name: "air_report"
+    id: 0x70
+    description: "Sent by the sensor itself when automatic reports are on"
+    fields:
+      - {name: "temperature", type: "float32", endian: "big", unit: "°C"}
+      - {name: "humidity", type: "float32", endian: "big", unit: "%"}
+      - {name: "co2", type: "uint16", endian: "big", unit: "ppm"}
+      - {name: "presence", type: "enum", options: {0: "Empty", 1: "Occupied"}}
+
+multipart:
+  - name: "server certificate"
+    max_data_per_packet: 128
+    max_data_first_packet: 124
+    message_crc: {algorithm: "crc16_ccitt_false"}
+    write:
+      commands: ["set_server_certificate"]
+      first:
+        - {name: "packet_number", type: "uint8"}
+        - {name: "total_length", type: "uint16", endian: "big"}
+        - {name: "message_crc", type: "uint16", endian: "big"}
+        - {name: "data", type: "bytes"}
+      next:
+        - {name: "packet_number", type: "uint8"}
+        - {name: "data", type: "bytes"}
+    read:
+      commands: ["get_server_certificate"]
+      first:
+        - {name: "packet_number", type: "uint8"}
+        - {name: "total_length", type: "uint16", endian: "big"}
+        - {name: "message_crc", type: "uint16", endian: "big"}
+        - {name: "data", type: "bytes"}
+      next:
+        - {name: "packet_number", type: "uint8"}
+        - {name: "data", type: "bytes"}
+
+block_transfers:
+  - name: "firmware image"
+    direction: "write"
+    command: "write_firmware_image"
+    block_size: 256
+    pad: 255
+  - name: "event log"
+    direction: "read"
+    command: "read_event_log"
+    size_command: "get_event_log_size"

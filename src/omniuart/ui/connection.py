@@ -6,6 +6,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator, Dict, Optional
 
+from omniuart.core.multi_sensor import simulated_device
 from omniuart.core.recorder import SessionRecorder
 from omniuart.core.session import DeviceSession
 from omniuart.core.models import ProtocolSpec, SerialConfig
@@ -25,6 +26,7 @@ class ConnectionManager:
     labelled simulation: each request gets a fresh simulated device for the protocol in use, and
     every API response says ``"simulated": true``. Only the items written to it as multipart
     messages are kept for the life of the connection, so a Set can be read back with a Get (#347).
+    A device that is simulated in detail (``omniuart.core.multi_sensor``) keeps all its state.
     """
 
     def __init__(self) -> None:
@@ -37,6 +39,7 @@ class ConnectionManager:
         self.read_only = False
         self.lock = asyncio.Lock()
         self._multipart_devices: Dict[str, Any] = {}
+        self._simulated: Dict[str, Any] = {}
 
     @property
     def connected(self) -> bool:
@@ -85,11 +88,15 @@ class ConnectionManager:
         self.port = None
         self.read_only = False
         self._multipart_devices.clear()
+        self._simulated.clear()
 
     def session(self, spec: ProtocolSpec, recorder: Optional[SessionRecorder] = None) -> DeviceSession:
         """A session for ``spec`` on the current link."""
         if self.virtual:
             transport = VirtualTransport(spec, latency_ms=1.0, jitter_ms=0.0)
+            if spec.metadata.name not in self._simulated:
+                self._simulated[spec.metadata.name] = simulated_device(spec)
+            transport.device = self._simulated[spec.metadata.name]
             if spec.multipart:
                 from omniuart.core.multipart import MultipartDevice
 

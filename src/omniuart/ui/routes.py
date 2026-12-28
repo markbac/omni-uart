@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import time
 from pathlib import Path
@@ -43,10 +44,11 @@ consoles = ConsoleRegistry()
 
 async def broadcast_packet(packet_data: Dict[str, Any]) -> None:
     """Broadcast raw/decoded packet event to all connected WebSocket UI clients."""
+    text = json.dumps(packet_data, default=str)  # before the loop: a bad event must not look like a closed page
     disconnected = set()
     for ws in list(active_connections):
         try:
-            await ws.send_json(packet_data)
+            await ws.send_text(text)
         except Exception:
             disconnected.add(ws)
     active_connections.difference_update(disconnected)
@@ -66,7 +68,6 @@ async def websocket_serial_stream(websocket: WebSocket) -> None:
         while True:
             raw_text = await websocket.receive_text()
             try:
-                import json
                 msg = json.loads(raw_text)
                 if msg.get("action") == "clear":
                     recorder.clear()

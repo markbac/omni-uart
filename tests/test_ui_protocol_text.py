@@ -268,3 +268,9 @@ def test_each_of_several_values_has_its_unit_in_its_label() -> None:
     commands = [_command("get_air", fields=[_field("temperature", unit="C"), _field("humidity", unit="%")])]
     result = _run(commands, 'out.labels = rows()[0].all("label").map(l => l.textContent); out.loose = rows()[0].all("span").map(s => s.textContent);')
     assert result["labels"] == ["Temperature (C)", "Humidity (%)"] and "%" not in result["loose"]
+
+
+def test_common_abbreviations_keep_their_capitals() -> None:
+    names = ["get_co2_limit", "get_ip_address", "get_wifi_name", "get_video"]
+    result = _run([_command(n, fields=[_field()]) for n in names], "out.names = rows().map(r => r.children[0].textContent);")
+    assert result["names"] == ["CO2 limit", "IP address", "Wi-Fi name", "Video"]

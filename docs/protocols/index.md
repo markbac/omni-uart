@@ -62,6 +62,11 @@ Below is the complete catalog of auto-discovered hardware UART protocols with de
 - **Framing**: `BINARY` | **Baudrate**: `115200 bps` | **Commands**: `2`
 - **AsyncAPI**: [YAML Spec](asyncapi/hci-h4-uart-interface.yaml) | [Interactive HTML Viewer](asyncapi/hci-h4-uart-interface.html)
 
+### [IoTMultiSensor](iot_multi_sensor.md) (v1.0.0)
+- **Description**: Demonstration indoor sensor: climate, air quality, presence, light, sound, display, firmware update and logs
+- **Framing**: `BINARY` | **Baudrate**: `115200 bps` | **Commands**: `96`
+- **AsyncAPI**: [YAML Spec](asyncapi/iot_multi_sensor.yaml) | [Interactive HTML Viewer](asyncapi/iot_multi_sensor.html)
+
 ### [SAE J1708](j1708-uart-interface.md) (vJ1708)
 - **Description**: Heavy-vehicle diagnostic multi-drop bus. Fixed 9600 8N1 -- no parity at all, unlike M-Bus's 8E1 or G460's default -- a third distinct combination across the protocols tried so far.
 - **Framing**: `DELIMITED` | **Baudrate**: `9600 bps` | **Commands**: `1`

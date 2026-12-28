@@ -133,7 +133,9 @@ DEVICE_JS = r"""
     }
 
     function words(name) {
-      const text = String(name).replace(/[_\s]+/g, " ").trim();
+      const text = String(name).replace(/[_\s]+/g, " ").trim()
+        .replace(/\bpm2 5\b/gi, "PM2.5").replace(/\bnox\b/gi, "NOx").replace(/\bwifi\b/gi, "Wi-Fi")
+        .replace(/\b(co2|voc|pm\d+|ip|id|usb|led|cpu)\b/gi, t => t.toUpperCase());
       return text.charAt(0).toUpperCase() + text.slice(1);
     }
 

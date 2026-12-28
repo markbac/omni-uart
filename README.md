@@ -37,15 +37,35 @@ Distributed as **standalone executables** for Windows and Linux—no Python inst
 
 ## Screenshots
 
-These show the bundled `BinarySensorNode` example on the simulated device, with sample readings.
+The web UI pictures show the bundled `IoTMultiSensor`, a made-up indoor sensor for climate, air quality, presence, light and sound. The port `virtual` simulates it: the readings change, the settings are kept, and the display, firmware update and log work. To try it without hardware:
+
+```bash
+omni-uart ui iot_multi_sensor
+```
+
+Then choose the port `virtual` and select **CONNECT**.
 
 **Web UI, Device page**: a row for every item in the protocol, with its value and *Read* and *Write* buttons.
 
-![Web UI Device page with items in groups, their values, and Read and Write buttons](docs/images/web-device-page.png)
+![Web UI Device page with the air quality readings of a sensor, and Read and Write buttons](docs/images/web-device-page.png)
+
+**Web UI, file transfer**: uploads and downloads show their progress and can be cancelled.
+
+![Firmware update page with an upload at 59 percent and a Cancel button](docs/images/web-firmware-upload.png)
+
+**Web UI, confirmation**: a command that changes the device asks first.
+
+![Dialog that asks "Are you sure?" before the update storage is erased](docs/images/web-confirmation.png)
+
+**Web UI, Display page**: the device's own screen and buttons, with short and long presses.
+
+![Display page with a two-line screen and the buttons A and B](docs/images/web-display-page.png)
 
 **Web UI, Telemetry Plotter**: a live chart of a decoded field.
 
-![Web UI Telemetry Plotter with a line chart of temperature](docs/images/web-telemetry-plotter.png)
+![Web UI Telemetry Plotter with a line chart of CO2](docs/images/web-telemetry-plotter.png)
+
+The next two pictures show the smaller `BinarySensorNode` example.
 
 **Web UI designer**: builds a device console from the commands and telemetry fields of the protocol.
 

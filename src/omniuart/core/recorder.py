@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class PacketEvent(BaseModel):
@@ -31,6 +31,12 @@ class PacketEvent(BaseModel):
     decoded_fields: Dict[str, Any] = Field(default_factory=dict)
     crc_valid: Optional[bool] = None
     latency_ms: Optional[float] = None
+
+    @field_validator("decoded_fields")
+    @classmethod
+    def _bytes_as_hex(cls, value: Dict[str, Any]) -> Dict[str, Any]:
+        """Raw bytes (a packet or a block that was sent) as hex text, like received ones, so every event is valid JSON."""
+        return {k: bytes(v).hex().upper() if isinstance(v, (bytes, bytearray)) else v for k, v in value.items()}
 
     def to_csv_row(self) -> Dict[str, str]:
         """Convert packet event into flat dictionary for CSV export."""

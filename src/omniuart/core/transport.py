@@ -206,6 +206,7 @@ class VirtualTransport(AsyncTransport):
         self._is_open = False
         self._rule_responses: Dict[int, bytes] = {}
         self._multipart_device: Optional[Any] = None
+        self.device: Optional[Any] = None  # a device that is simulated in detail; made on the first request
         self.pin_states: Dict[str, bool] = {"dtr": False, "rts": False}
 
     async def open(self) -> None:
@@ -317,6 +318,13 @@ class VirtualTransport(AsyncTransport):
         """
         if self.protocol is None:
             return request_bytes
+
+        if self.device is None:
+            from omniuart.core.multi_sensor import simulated_device
+
+            self.device = simulated_device(self.protocol)
+        if self.device is not None and not self._rule_responses:
+            return bytes(self.device.handle(request_bytes))
 
         codec = FrameCodec(self.protocol)
         frames, _ = codec.extract_frames(request_bytes, direction="request")

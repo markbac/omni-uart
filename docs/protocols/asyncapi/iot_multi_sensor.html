@@ -1,0 +1,5892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>IoTMultiSensor AsyncAPI 2.6.0 Specification</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; padding: 2rem; max-width: 1000px; margin: 0 auto; line-height: 1.6; }
+    h1, h2 { color: #38bdf8; }
+    .badge { background: #0284c7; color: #fff; padding: 3px 8px; border-radius: 4px; font-weight: bold; font-size: 0.85rem; }
+    pre { background: #1e293b; padding: 1.25rem; border-radius: 8px; border: 1px solid #334155; overflow-x: auto; color: #34d399; font-family: monospace; font-size: 0.9rem; }
+    a { color: #38bdf8; text-decoration: none; font-weight: bold; }
+    a:hover { text-decoration: underline; }
+    .meta-box { background: #1e293b; padding: 1rem 1.5rem; border-radius: 8px; border: 1px solid #334155; margin: 1rem 0; }
+  </style>
+</head>
+<body>
+  <p><a href="../index.html">← Back to Hardware Protocol Catalog</a></p>
+  <h1>⚡ IoTMultiSensor AsyncAPI 2.6.0 Specification</h1>
+  <div class="meta-box">
+    <p><span class="badge">ASYNCAPI 2.6.0</span> <strong>Version:</strong> 1.0.0 | <strong>Framing:</strong> BINARY | <strong>Baudrate:</strong> 115200 bps</p>
+    <p>Demonstration indoor sensor: climate, air quality, presence, light, sound, display, firmware update and logs</p>
+  </div>
+  <h2>📄 AsyncAPI 2.6.0 YAML Definition</h2>
+  <pre><code>asyncapi: 2.6.0
+info:
+  title: IoTMultiSensor
+  version: 1.0.0
+  description: &#x27;Demonstration indoor sensor: climate, air quality, presence, light,
+    sound, display, firmware update and logs&#x27;
+  contact:
+    name: OmniUART
+servers:
+  serial_link:
+    url: serial://tty/115200
+    protocol: serial
+    description: Physical UART Transport (115200 bps, 8N1.0)
+    bindings:
+      serial:
+        baudRate: 115200
+        dataBits: 8
+        parity: none
+        stopBits: 1.0
+        framingType: binary
+        integrity: crc16_ccitt_false
+x-omniuart:
+  version: &#x27;1.0&#x27;
+  schema_version: 1.0.0
+  metadata:
+    description: &#x27;Demonstration indoor sensor: climate, air quality, presence, light,
+      sound, display, firmware update and logs&#x27;
+    author: OmniUART
+  serial:
+    baudrate: 115200
+  framing:
+    type: binary
+    header:
+    - 195
+    - 60
+    length:
+      type: uint16
+      endian: big
+      includes: payload_only
+    command_id:
+      type: uint8
+      endian: little
+    integrity:
+      algorithm: crc16_ccitt_false
+      refin: false
+      refout: false
+      xorout: 0
+      endian: big
+      covers: after_header
+      transform: none
+      carry_wrap: false
+  error_replies:
+  - id: 225
+    name: UNKNOWN_ITEM
+    description: The sensor does not know this item.
+  - id: 226
+    name: LOCKED
+    description: The settings are locked. Unlock them in the Security group first.
+  - id: 227
+    name: BAD_VALUE
+    description: The value is out of range.
+  - id: 228
+    name: NOT_NOW
+    description: This is not allowed now. Check the steps before it.
+  multipart:
+  - name: server certificate
+    max_data_per_packet: 128
+    max_data_first_packet: 124
+    message_crc:
+      algorithm: crc16_ccitt_false
+    write:
+      first:
+      - name: packet_number
+        type: uint8
+      - name: total_length
+        type: uint16
+        endian: big
+      - name: message_crc
+        type: uint16
+        endian: big
+      - name: data
+        type: bytes
+      next:
+      - name: packet_number
+        type: uint8
+      - name: data
+        type: bytes
+      commands:
+      - set_server_certificate
+    read:
+      first:
+      - name: packet_number
+        type: uint8
+      - name: total_length
+        type: uint16
+        endian: big
+      - name: message_crc
+        type: uint16
+        endian: big
+      - name: data
+        type: bytes
+      next:
+      - name: packet_number
+        type: uint8
+      - name: data
+        type: bytes
+      commands:
+      - get_server_certificate
+  block_transfers:
+  - name: firmware image
+    direction: write
+    command: write_firmware_image
+    block_size: 256
+    pad: 255
+  - name: event log
+    direction: read
+    command: read_event_log
+    size_command: get_event_log_size
+channels:
+  omniuart/cmd/get_device_name:
+    publish:
+      summary: &#x27;Send command get_device_name (ID: 0x10)&#x27;
+      description: A name of your choice
+      message:
+        name: get_device_name_Message
+        title: get_device_name Command
+        description: A name of your choice
+        payload:
+          $ref: &#x27;#/components/schemas/get_device_name_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_device_name
+          id: 16
+          safety: read_only
+          tags:
+          - Identity
+          - ui:header
+  omniuart/resp/get_device_name:
+    subscribe:
+      summary: Receive response for get_device_name
+      description: Decoded async payload stream from device after command get_device_name
+      message:
+        name: get_device_name_Response_Message
+        title: get_device_name Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_device_name_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_device_name
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_device_name:
+    publish:
+      summary: &#x27;Send command set_device_name (ID: 0x20)&#x27;
+      description: A name of your choice
+      message:
+        name: set_device_name_Message
+        title: set_device_name Command
+        description: A name of your choice
+        payload:
+          $ref: &#x27;#/components/schemas/set_device_name_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_device_name
+          id: 32
+          safety: idempotent
+          tags:
+          - Identity
+          - ui:header
+  omniuart/resp/set_device_name:
+    subscribe:
+      summary: Receive response for set_device_name
+      description: Decoded async payload stream from device after command set_device_name
+      message:
+        name: set_device_name_Response_Message
+        title: set_device_name Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_device_name_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_device_name
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_serial_number:
+    publish:
+      summary: &#x27;Send command get_serial_number (ID: 0x10)&#x27;
+      description: Factory serial number
+      message:
+        name: get_serial_number_Message
+        title: get_serial_number Command
+        description: Factory serial number
+        payload:
+          $ref: &#x27;#/components/schemas/get_serial_number_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_serial_number
+          id: 16
+          safety: read_only
+          tags:
+          - Identity
+          - ui:header
+  omniuart/resp/get_serial_number:
+    subscribe:
+      summary: Receive response for get_serial_number
+      description: Decoded async payload stream from device after command get_serial_number
+      message:
+        name: get_serial_number_Response_Message
+        title: get_serial_number Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_serial_number_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_serial_number
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_model:
+    publish:
+      summary: &#x27;Send command get_model (ID: 0x10)&#x27;
+      description: Model
+      message:
+        name: get_model_Message
+        title: get_model Command
+        description: Model
+        payload:
+          $ref: &#x27;#/components/schemas/get_model_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_model
+          id: 16
+          safety: read_only
+          tags:
+          - Identity
+  omniuart/resp/get_model:
+    subscribe:
+      summary: Receive response for get_model
+      description: Decoded async payload stream from device after command get_model
+      message:
+        name: get_model_Response_Message
+        title: get_model Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_model_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_model
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_firmware_version:
+    publish:
+      summary: &#x27;Send command get_firmware_version (ID: 0x10)&#x27;
+      description: Installed firmware
+      message:
+        name: get_firmware_version_Message
+        title: get_firmware_version Command
+        description: Installed firmware
+        payload:
+          $ref: &#x27;#/components/schemas/get_firmware_version_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_firmware_version
+          id: 16
+          safety: read_only
+          tags:
+          - Identity
+          - ui:header
+  omniuart/resp/get_firmware_version:
+    subscribe:
+      summary: Receive response for get_firmware_version
+      description: Decoded async payload stream from device after command get_firmware_version
+      message:
+        name: get_firmware_version_Response_Message
+        title: get_firmware_version Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_firmware_version_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_firmware_version
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_hardware_version:
+    publish:
+      summary: &#x27;Send command get_hardware_version (ID: 0x10)&#x27;
+      description: Circuit board version
+      message:
+        name: get_hardware_version_Message
+        title: get_hardware_version Command
+        description: Circuit board version
+        payload:
+          $ref: &#x27;#/components/schemas/get_hardware_version_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_hardware_version
+          id: 16
+          safety: read_only
+          tags:
+          - Identity
+  omniuart/resp/get_hardware_version:
+    subscribe:
+      summary: Receive response for get_hardware_version
+      description: Decoded async payload stream from device after command get_hardware_version
+      message:
+        name: get_hardware_version_Response_Message
+        title: get_hardware_version Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_hardware_version_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_hardware_version
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_location:
+    publish:
+      summary: &#x27;Send command get_location (ID: 0x10)&#x27;
+      description: Where the sensor is
+      message:
+        name: get_location_Message
+        title: get_location Command
+        description: Where the sensor is
+        payload:
+          $ref: &#x27;#/components/schemas/get_location_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_location
+          id: 16
+          safety: read_only
+          tags:
+          - Identity
+  omniuart/resp/get_location:
+    subscribe:
+      summary: Receive response for get_location
+      description: Decoded async payload stream from device after command get_location
+      message:
+        name: get_location_Response_Message
+        title: get_location Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_location_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_location
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_location:
+    publish:
+      summary: &#x27;Send command set_location (ID: 0x20)&#x27;
+      description: Where the sensor is
+      message:
+        name: set_location_Message
+        title: set_location Command
+        description: Where the sensor is
+        payload:
+          $ref: &#x27;#/components/schemas/set_location_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_location
+          id: 32
+          safety: idempotent
+          tags:
+          - Identity
+  omniuart/resp/set_location:
+    subscribe:
+      summary: Receive response for set_location
+      description: Decoded async payload stream from device after command set_location
+      message:
+        name: set_location_Response_Message
+        title: set_location Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_location_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_location
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_temperature:
+    publish:
+      summary: &#x27;Send command get_temperature (ID: 0x10)&#x27;
+      description: Air temperature
+      message:
+        name: get_temperature_Message
+        title: get_temperature Command
+        description: Air temperature
+        payload:
+          $ref: &#x27;#/components/schemas/get_temperature_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_temperature
+          id: 16
+          safety: read_only
+          tags:
+          - Climate
+  omniuart/resp/get_temperature:
+    subscribe:
+      summary: Receive response for get_temperature
+      description: Decoded async payload stream from device after command get_temperature
+      message:
+        name: get_temperature_Response_Message
+        title: get_temperature Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_temperature_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_temperature
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_humidity:
+    publish:
+      summary: &#x27;Send command get_humidity (ID: 0x10)&#x27;
+      description: Relative humidity
+      message:
+        name: get_humidity_Message
+        title: get_humidity Command
+        description: Relative humidity
+        payload:
+          $ref: &#x27;#/components/schemas/get_humidity_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_humidity
+          id: 16
+          safety: read_only
+          tags:
+          - Climate
+  omniuart/resp/get_humidity:
+    subscribe:
+      summary: Receive response for get_humidity
+      description: Decoded async payload stream from device after command get_humidity
+      message:
+        name: get_humidity_Response_Message
+        title: get_humidity Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_humidity_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_humidity
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_pressure:
+    publish:
+      summary: &#x27;Send command get_pressure (ID: 0x10)&#x27;
+      description: Air pressure
+      message:
+        name: get_pressure_Message
+        title: get_pressure Command
+        description: Air pressure
+        payload:
+          $ref: &#x27;#/components/schemas/get_pressure_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_pressure
+          id: 16
+          safety: read_only
+          tags:
+          - Climate
+  omniuart/resp/get_pressure:
+    subscribe:
+      summary: Receive response for get_pressure
+      description: Decoded async payload stream from device after command get_pressure
+      message:
+        name: get_pressure_Response_Message
+        title: get_pressure Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_pressure_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_pressure
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_dew_point:
+    publish:
+      summary: &#x27;Send command get_dew_point (ID: 0x10)&#x27;
+      description: Calculated from temperature and humidity
+      message:
+        name: get_dew_point_Message
+        title: get_dew_point Command
+        description: Calculated from temperature and humidity
+        payload:
+          $ref: &#x27;#/components/schemas/get_dew_point_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_dew_point
+          id: 16
+          safety: read_only
+          tags:
+          - Climate
+  omniuart/resp/get_dew_point:
+    subscribe:
+      summary: Receive response for get_dew_point
+      description: Decoded async payload stream from device after command get_dew_point
+      message:
+        name: get_dew_point_Response_Message
+        title: get_dew_point Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_dew_point_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_dew_point
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_temperature_offset:
+    publish:
+      summary: &#x27;Send command get_temperature_offset (ID: 0x10)&#x27;
+      description: Added to each temperature reading
+      message:
+        name: get_temperature_offset_Message
+        title: get_temperature_offset Command
+        description: Added to each temperature reading
+        payload:
+          $ref: &#x27;#/components/schemas/get_temperature_offset_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_temperature_offset
+          id: 16
+          safety: read_only
+          tags:
+          - Climate
+  omniuart/resp/get_temperature_offset:
+    subscribe:
+      summary: Receive response for get_temperature_offset
+      description: Decoded async payload stream from device after command get_temperature_offset
+      message:
+        name: get_temperature_offset_Response_Message
+        title: get_temperature_offset Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_temperature_offset_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_temperature_offset
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_temperature_offset:
+    publish:
+      summary: &#x27;Send command set_temperature_offset (ID: 0x20)&#x27;
+      description: Added to each temperature reading
+      message:
+        name: set_temperature_offset_Message
+        title: set_temperature_offset Command
+        description: Added to each temperature reading
+        payload:
+          $ref: &#x27;#/components/schemas/set_temperature_offset_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_temperature_offset
+          id: 32
+          safety: idempotent
+          tags:
+          - Climate
+  omniuart/resp/set_temperature_offset:
+    subscribe:
+      summary: Receive response for set_temperature_offset
+      description: Decoded async payload stream from device after command set_temperature_offset
+      message:
+        name: set_temperature_offset_Response_Message
+        title: set_temperature_offset Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_temperature_offset_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_temperature_offset
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_humidity_offset:
+    publish:
+      summary: &#x27;Send command get_humidity_offset (ID: 0x10)&#x27;
+      description: Added to each humidity reading
+      message:
+        name: get_humidity_offset_Message
+        title: get_humidity_offset Command
+        description: Added to each humidity reading
+        payload:
+          $ref: &#x27;#/components/schemas/get_humidity_offset_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_humidity_offset
+          id: 16
+          safety: read_only
+          tags:
+          - Climate
+  omniuart/resp/get_humidity_offset:
+    subscribe:
+      summary: Receive response for get_humidity_offset
+      description: Decoded async payload stream from device after command get_humidity_offset
+      message:
+        name: get_humidity_offset_Response_Message
+        title: get_humidity_offset Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_humidity_offset_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_humidity_offset
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_humidity_offset:
+    publish:
+      summary: &#x27;Send command set_humidity_offset (ID: 0x20)&#x27;
+      description: Added to each humidity reading
+      message:
+        name: set_humidity_offset_Message
+        title: set_humidity_offset Command
+        description: Added to each humidity reading
+        payload:
+          $ref: &#x27;#/components/schemas/set_humidity_offset_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_humidity_offset
+          id: 32
+          safety: idempotent
+          tags:
+          - Climate
+  omniuart/resp/set_humidity_offset:
+    subscribe:
+      summary: Receive response for set_humidity_offset
+      description: Decoded async payload stream from device after command set_humidity_offset
+      message:
+        name: set_humidity_offset_Response_Message
+        title: set_humidity_offset Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_humidity_offset_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_humidity_offset
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_air_quality:
+    publish:
+      summary: &#x27;Send command get_air_quality (ID: 0x10)&#x27;
+      description: The worst of the readings in this group
+      message:
+        name: get_air_quality_Message
+        title: get_air_quality Command
+        description: The worst of the readings in this group
+        payload:
+          $ref: &#x27;#/components/schemas/get_air_quality_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_air_quality
+          id: 16
+          safety: read_only
+          tags:
+          - Air quality
+          - ui:header
+  omniuart/resp/get_air_quality:
+    subscribe:
+      summary: Receive response for get_air_quality
+      description: Decoded async payload stream from device after command get_air_quality
+      message:
+        name: get_air_quality_Response_Message
+        title: get_air_quality Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_air_quality_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_air_quality
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_co2:
+    publish:
+      summary: &#x27;Send command get_co2 (ID: 0x10)&#x27;
+      description: Carbon dioxide
+      message:
+        name: get_co2_Message
+        title: get_co2 Command
+        description: Carbon dioxide
+        payload:
+          $ref: &#x27;#/components/schemas/get_co2_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_co2
+          id: 16
+          safety: read_only
+          tags:
+          - Air quality
+  omniuart/resp/get_co2:
+    subscribe:
+      summary: Receive response for get_co2
+      description: Decoded async payload stream from device after command get_co2
+      message:
+        name: get_co2_Response_Message
+        title: get_co2 Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_co2_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_co2
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_voc_index:
+    publish:
+      summary: &#x27;Send command get_voc_index (ID: 0x10)&#x27;
+      description: Volatile organic compounds, 100 is normal
+      message:
+        name: get_voc_index_Message
+        title: get_voc_index Command
+        description: Volatile organic compounds, 100 is normal
+        payload:
+          $ref: &#x27;#/components/schemas/get_voc_index_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_voc_index
+          id: 16
+          safety: read_only
+          tags:
+          - Air quality
+  omniuart/resp/get_voc_index:
+    subscribe:
+      summary: Receive response for get_voc_index
+      description: Decoded async payload stream from device after command get_voc_index
+      message:
+        name: get_voc_index_Response_Message
+        title: get_voc_index Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_voc_index_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_voc_index
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_nox_index:
+    publish:
+      summary: &#x27;Send command get_nox_index (ID: 0x10)&#x27;
+      description: Nitrogen oxides, 1 is normal
+      message:
+        name: get_nox_index_Message
+        title: get_nox_index Command
+        description: Nitrogen oxides, 1 is normal
+        payload:
+          $ref: &#x27;#/components/schemas/get_nox_index_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_nox_index
+          id: 16
+          safety: read_only
+          tags:
+          - Air quality
+  omniuart/resp/get_nox_index:
+    subscribe:
+      summary: Receive response for get_nox_index
+      description: Decoded async payload stream from device after command get_nox_index
+      message:
+        name: get_nox_index_Response_Message
+        title: get_nox_index Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_nox_index_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_nox_index
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_particles:
+    publish:
+      summary: &#x27;Send command get_particles (ID: 0x10)&#x27;
+      description: Particles in the air
+      message:
+        name: get_particles_Message
+        title: get_particles Command
+        description: Particles in the air
+        payload:
+          $ref: &#x27;#/components/schemas/get_particles_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_particles
+          id: 16
+          safety: read_only
+          tags:
+          - Air quality
+  omniuart/resp/get_particles:
+    subscribe:
+      summary: Receive response for get_particles
+      description: Decoded async payload stream from device after command get_particles
+      message:
+        name: get_particles_Response_Message
+        title: get_particles Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_particles_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_particles
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_co2_alarm_limit:
+    publish:
+      summary: &#x27;Send command get_co2_alarm_limit (ID: 0x10)&#x27;
+      description: The alarm starts at this level
+      message:
+        name: get_co2_alarm_limit_Message
+        title: get_co2_alarm_limit Command
+        description: The alarm starts at this level
+        payload:
+          $ref: &#x27;#/components/schemas/get_co2_alarm_limit_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_co2_alarm_limit
+          id: 16
+          safety: read_only
+          tags:
+          - Air quality
+  omniuart/resp/get_co2_alarm_limit:
+    subscribe:
+      summary: Receive response for get_co2_alarm_limit
+      description: Decoded async payload stream from device after command get_co2_alarm_limit
+      message:
+        name: get_co2_alarm_limit_Response_Message
+        title: get_co2_alarm_limit Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_co2_alarm_limit_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_co2_alarm_limit
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_co2_alarm_limit:
+    publish:
+      summary: &#x27;Send command set_co2_alarm_limit (ID: 0x20)&#x27;
+      description: The alarm starts at this level
+      message:
+        name: set_co2_alarm_limit_Message
+        title: set_co2_alarm_limit Command
+        description: The alarm starts at this level
+        payload:
+          $ref: &#x27;#/components/schemas/set_co2_alarm_limit_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_co2_alarm_limit
+          id: 32
+          safety: idempotent
+          tags:
+          - Air quality
+  omniuart/resp/set_co2_alarm_limit:
+    subscribe:
+      summary: Receive response for set_co2_alarm_limit
+      description: Decoded async payload stream from device after command set_co2_alarm_limit
+      message:
+        name: set_co2_alarm_limit_Response_Message
+        title: set_co2_alarm_limit Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_co2_alarm_limit_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_co2_alarm_limit
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_fan_mode:
+    publish:
+      summary: &#x27;Send command get_fan_mode (ID: 0x10)&#x27;
+      description: The fan that moves air past the particle sensor
+      message:
+        name: get_fan_mode_Message
+        title: get_fan_mode Command
+        description: The fan that moves air past the particle sensor
+        payload:
+          $ref: &#x27;#/components/schemas/get_fan_mode_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_fan_mode
+          id: 16
+          safety: read_only
+          tags:
+          - Air quality
+  omniuart/resp/get_fan_mode:
+    subscribe:
+      summary: Receive response for get_fan_mode
+      description: Decoded async payload stream from device after command get_fan_mode
+      message:
+        name: get_fan_mode_Response_Message
+        title: get_fan_mode Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_fan_mode_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_fan_mode
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_fan_mode:
+    publish:
+      summary: &#x27;Send command set_fan_mode (ID: 0x20)&#x27;
+      description: The fan that moves air past the particle sensor
+      message:
+        name: set_fan_mode_Message
+        title: set_fan_mode Command
+        description: The fan that moves air past the particle sensor
+        payload:
+          $ref: &#x27;#/components/schemas/set_fan_mode_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_fan_mode
+          id: 32
+          safety: idempotent
+          tags:
+          - Air quality
+  omniuart/resp/set_fan_mode:
+    subscribe:
+      summary: Receive response for set_fan_mode
+      description: Decoded async payload stream from device after command set_fan_mode
+      message:
+        name: set_fan_mode_Response_Message
+        title: set_fan_mode Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_fan_mode_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_fan_mode
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/calibrate_co2:
+    publish:
+      summary: &#x27;Send command calibrate_co2 (ID: 0x20)&#x27;
+      description: Set the CO2 sensor to outdoor air
+      message:
+        name: calibrate_co2_Message
+        title: calibrate_co2 Command
+        description: Set the CO2 sensor to outdoor air
+        payload:
+          $ref: &#x27;#/components/schemas/calibrate_co2_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: calibrate_co2
+          id: 32
+          safety: mutating
+          safety_reason: Put the sensor in fresh outdoor air for 5 minutes first.
+            A wrong calibration makes later readings wrong.
+          tags:
+          - Air quality
+  omniuart/resp/calibrate_co2:
+    subscribe:
+      summary: Receive response for calibrate_co2
+      description: Decoded async payload stream from device after command calibrate_co2
+      message:
+        name: calibrate_co2_Response_Message
+        title: calibrate_co2 Response
+        payload:
+          $ref: &#x27;#/components/schemas/calibrate_co2_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: calibrate_co2
+          timeout_ms: 3000
+          id: 160
+  omniuart/cmd/get_presence:
+    publish:
+      summary: &#x27;Send command get_presence (ID: 0x10)&#x27;
+      description: Somebody is in the room
+      message:
+        name: get_presence_Message
+        title: get_presence Command
+        description: Somebody is in the room
+        payload:
+          $ref: &#x27;#/components/schemas/get_presence_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_presence
+          id: 16
+          safety: read_only
+          tags:
+          - Presence
+  omniuart/resp/get_presence:
+    subscribe:
+      summary: Receive response for get_presence
+      description: Decoded async payload stream from device after command get_presence
+      message:
+        name: get_presence_Response_Message
+        title: get_presence Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_presence_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_presence
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_movement:
+    publish:
+      summary: &#x27;Send command get_movement (ID: 0x10)&#x27;
+      description: How the person moves
+      message:
+        name: get_movement_Message
+        title: get_movement Command
+        description: How the person moves
+        payload:
+          $ref: &#x27;#/components/schemas/get_movement_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_movement
+          id: 16
+          safety: read_only
+          tags:
+          - Presence
+  omniuart/resp/get_movement:
+    subscribe:
+      summary: Receive response for get_movement
+      description: Decoded async payload stream from device after command get_movement
+      message:
+        name: get_movement_Response_Message
+        title: get_movement Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_movement_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_movement
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_distance:
+    publish:
+      summary: &#x27;Send command get_distance (ID: 0x10)&#x27;
+      description: To the nearest person
+      message:
+        name: get_distance_Message
+        title: get_distance Command
+        description: To the nearest person
+        payload:
+          $ref: &#x27;#/components/schemas/get_distance_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_distance
+          id: 16
+          safety: read_only
+          tags:
+          - Presence
+  omniuart/resp/get_distance:
+    subscribe:
+      summary: Receive response for get_distance
+      description: Decoded async payload stream from device after command get_distance
+      message:
+        name: get_distance_Response_Message
+        title: get_distance Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_distance_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_distance
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_people_count:
+    publish:
+      summary: &#x27;Send command get_people_count (ID: 0x10)&#x27;
+      description: People in the room
+      message:
+        name: get_people_count_Message
+        title: get_people_count Command
+        description: People in the room
+        payload:
+          $ref: &#x27;#/components/schemas/get_people_count_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_people_count
+          id: 16
+          safety: read_only
+          tags:
+          - Presence
+  omniuart/resp/get_people_count:
+    subscribe:
+      summary: Receive response for get_people_count
+      description: Decoded async payload stream from device after command get_people_count
+      message:
+        name: get_people_count_Response_Message
+        title: get_people_count Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_people_count_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_people_count
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_breathing_rate:
+    publish:
+      summary: &#x27;Send command get_breathing_rate (ID: 0x10)&#x27;
+      description: Of a person who sits still, or 0
+      message:
+        name: get_breathing_rate_Message
+        title: get_breathing_rate Command
+        description: Of a person who sits still, or 0
+        payload:
+          $ref: &#x27;#/components/schemas/get_breathing_rate_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_breathing_rate
+          id: 16
+          safety: read_only
+          tags:
+          - Presence
+  omniuart/resp/get_breathing_rate:
+    subscribe:
+      summary: Receive response for get_breathing_rate
+      description: Decoded async payload stream from device after command get_breathing_rate
+      message:
+        name: get_breathing_rate_Response_Message
+        title: get_breathing_rate Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_breathing_rate_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_breathing_rate
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_presence_sensitivity:
+    publish:
+      summary: &#x27;Send command get_presence_sensitivity (ID: 0x10)&#x27;
+      description: Higher finds smaller movements
+      message:
+        name: get_presence_sensitivity_Message
+        title: get_presence_sensitivity Command
+        description: Higher finds smaller movements
+        payload:
+          $ref: &#x27;#/components/schemas/get_presence_sensitivity_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_presence_sensitivity
+          id: 16
+          safety: read_only
+          tags:
+          - Presence
+  omniuart/resp/get_presence_sensitivity:
+    subscribe:
+      summary: Receive response for get_presence_sensitivity
+      description: Decoded async payload stream from device after command get_presence_sensitivity
+      message:
+        name: get_presence_sensitivity_Response_Message
+        title: get_presence_sensitivity Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_presence_sensitivity_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_presence_sensitivity
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_presence_sensitivity:
+    publish:
+      summary: &#x27;Send command set_presence_sensitivity (ID: 0x20)&#x27;
+      description: Higher finds smaller movements
+      message:
+        name: set_presence_sensitivity_Message
+        title: set_presence_sensitivity Command
+        description: Higher finds smaller movements
+        payload:
+          $ref: &#x27;#/components/schemas/set_presence_sensitivity_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_presence_sensitivity
+          id: 32
+          safety: idempotent
+          tags:
+          - Presence
+  omniuart/resp/set_presence_sensitivity:
+    subscribe:
+      summary: Receive response for set_presence_sensitivity
+      description: Decoded async payload stream from device after command set_presence_sensitivity
+      message:
+        name: set_presence_sensitivity_Response_Message
+        title: set_presence_sensitivity Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_presence_sensitivity_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_presence_sensitivity
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_detection_range:
+    publish:
+      summary: &#x27;Send command get_detection_range (ID: 0x10)&#x27;
+      description: People further away are ignored
+      message:
+        name: get_detection_range_Message
+        title: get_detection_range Command
+        description: People further away are ignored
+        payload:
+          $ref: &#x27;#/components/schemas/get_detection_range_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_detection_range
+          id: 16
+          safety: read_only
+          tags:
+          - Presence
+  omniuart/resp/get_detection_range:
+    subscribe:
+      summary: Receive response for get_detection_range
+      description: Decoded async payload stream from device after command get_detection_range
+      message:
+        name: get_detection_range_Response_Message
+        title: get_detection_range Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_detection_range_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_detection_range
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_detection_range:
+    publish:
+      summary: &#x27;Send command set_detection_range (ID: 0x20)&#x27;
+      description: People further away are ignored
+      message:
+        name: set_detection_range_Message
+        title: set_detection_range Command
+        description: People further away are ignored
+        payload:
+          $ref: &#x27;#/components/schemas/set_detection_range_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_detection_range
+          id: 32
+          safety: idempotent
+          tags:
+          - Presence
+  omniuart/resp/set_detection_range:
+    subscribe:
+      summary: Receive response for set_detection_range
+      description: Decoded async payload stream from device after command set_detection_range
+      message:
+        name: set_detection_range_Response_Message
+        title: set_detection_range Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_detection_range_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_detection_range
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_empty_delay:
+    publish:
+      summary: &#x27;Send command get_empty_delay (ID: 0x10)&#x27;
+      description: Time without a person before the room is empty
+      message:
+        name: get_empty_delay_Message
+        title: get_empty_delay Command
+        description: Time without a person before the room is empty
+        payload:
+          $ref: &#x27;#/components/schemas/get_empty_delay_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_empty_delay
+          id: 16
+          safety: read_only
+          tags:
+          - Presence
+  omniuart/resp/get_empty_delay:
+    subscribe:
+      summary: Receive response for get_empty_delay
+      description: Decoded async payload stream from device after command get_empty_delay
+      message:
+        name: get_empty_delay_Response_Message
+        title: get_empty_delay Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_empty_delay_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_empty_delay
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_empty_delay:
+    publish:
+      summary: &#x27;Send command set_empty_delay (ID: 0x20)&#x27;
+      description: Time without a person before the room is empty
+      message:
+        name: set_empty_delay_Message
+        title: set_empty_delay Command
+        description: Time without a person before the room is empty
+        payload:
+          $ref: &#x27;#/components/schemas/set_empty_delay_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_empty_delay
+          id: 32
+          safety: idempotent
+          tags:
+          - Presence
+  omniuart/resp/set_empty_delay:
+    subscribe:
+      summary: Receive response for set_empty_delay
+      description: Decoded async payload stream from device after command set_empty_delay
+      message:
+        name: set_empty_delay_Response_Message
+        title: set_empty_delay Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_empty_delay_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_empty_delay
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_light_level:
+    publish:
+      summary: &#x27;Send command get_light_level (ID: 0x10)&#x27;
+      description: Light in the room
+      message:
+        name: get_light_level_Message
+        title: get_light_level Command
+        description: Light in the room
+        payload:
+          $ref: &#x27;#/components/schemas/get_light_level_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_light_level
+          id: 16
+          safety: read_only
+          tags:
+          - Light and sound
+  omniuart/resp/get_light_level:
+    subscribe:
+      summary: Receive response for get_light_level
+      description: Decoded async payload stream from device after command get_light_level
+      message:
+        name: get_light_level_Response_Message
+        title: get_light_level Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_light_level_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_light_level
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_colour_temperature:
+    publish:
+      summary: &#x27;Send command get_colour_temperature (ID: 0x10)&#x27;
+      description: Colour of the light
+      message:
+        name: get_colour_temperature_Message
+        title: get_colour_temperature Command
+        description: Colour of the light
+        payload:
+          $ref: &#x27;#/components/schemas/get_colour_temperature_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_colour_temperature
+          id: 16
+          safety: read_only
+          tags:
+          - Light and sound
+  omniuart/resp/get_colour_temperature:
+    subscribe:
+      summary: Receive response for get_colour_temperature
+      description: Decoded async payload stream from device after command get_colour_temperature
+      message:
+        name: get_colour_temperature_Response_Message
+        title: get_colour_temperature Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_colour_temperature_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_colour_temperature
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_sound_level:
+    publish:
+      summary: &#x27;Send command get_sound_level (ID: 0x10)&#x27;
+      description: Sound in the room. No sound is recorded.
+      message:
+        name: get_sound_level_Message
+        title: get_sound_level Command
+        description: Sound in the room. No sound is recorded.
+        payload:
+          $ref: &#x27;#/components/schemas/get_sound_level_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_sound_level
+          id: 16
+          safety: read_only
+          tags:
+          - Light and sound
+  omniuart/resp/get_sound_level:
+    subscribe:
+      summary: Receive response for get_sound_level
+      description: Decoded async payload stream from device after command get_sound_level
+      message:
+        name: get_sound_level_Response_Message
+        title: get_sound_level Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_sound_level_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_sound_level
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_status_light:
+    publish:
+      summary: &#x27;Send command get_status_light (ID: 0x10)&#x27;
+      description: The light on the front
+      message:
+        name: get_status_light_Message
+        title: get_status_light Command
+        description: The light on the front
+        payload:
+          $ref: &#x27;#/components/schemas/get_status_light_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_status_light
+          id: 16
+          safety: read_only
+          tags:
+          - Light and sound
+  omniuart/resp/get_status_light:
+    subscribe:
+      summary: Receive response for get_status_light
+      description: Decoded async payload stream from device after command get_status_light
+      message:
+        name: get_status_light_Response_Message
+        title: get_status_light Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_status_light_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_status_light
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_status_light:
+    publish:
+      summary: &#x27;Send command set_status_light (ID: 0x20)&#x27;
+      description: The light on the front
+      message:
+        name: set_status_light_Message
+        title: set_status_light Command
+        description: The light on the front
+        payload:
+          $ref: &#x27;#/components/schemas/set_status_light_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_status_light
+          id: 32
+          safety: idempotent
+          tags:
+          - Light and sound
+  omniuart/resp/set_status_light:
+    subscribe:
+      summary: Receive response for set_status_light
+      description: Decoded async payload stream from device after command set_status_light
+      message:
+        name: set_status_light_Response_Message
+        title: set_status_light Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_status_light_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_status_light
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_status_light_colour:
+    publish:
+      summary: &#x27;Send command get_status_light_colour (ID: 0x10)&#x27;
+      description: Red, green and blue
+      message:
+        name: get_status_light_colour_Message
+        title: get_status_light_colour Command
+        description: Red, green and blue
+        payload:
+          $ref: &#x27;#/components/schemas/get_status_light_colour_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_status_light_colour
+          id: 16
+          safety: read_only
+          tags:
+          - Light and sound
+  omniuart/resp/get_status_light_colour:
+    subscribe:
+      summary: Receive response for get_status_light_colour
+      description: Decoded async payload stream from device after command get_status_light_colour
+      message:
+        name: get_status_light_colour_Response_Message
+        title: get_status_light_colour Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_status_light_colour_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_status_light_colour
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_status_light_colour:
+    publish:
+      summary: &#x27;Send command set_status_light_colour (ID: 0x20)&#x27;
+      description: Red, green and blue
+      message:
+        name: set_status_light_colour_Message
+        title: set_status_light_colour Command
+        description: Red, green and blue
+        payload:
+          $ref: &#x27;#/components/schemas/set_status_light_colour_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_status_light_colour
+          id: 32
+          safety: idempotent
+          tags:
+          - Light and sound
+  omniuart/resp/set_status_light_colour:
+    subscribe:
+      summary: Receive response for set_status_light_colour
+      description: Decoded async payload stream from device after command set_status_light_colour
+      message:
+        name: set_status_light_colour_Response_Message
+        title: set_status_light_colour Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_status_light_colour_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_status_light_colour
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_clock:
+    publish:
+      summary: &#x27;Send command get_clock (ID: 0x10)&#x27;
+      description: The sensor&#x27;s clock
+      message:
+        name: get_clock_Message
+        title: get_clock Command
+        description: The sensor&#x27;s clock
+        payload:
+          $ref: &#x27;#/components/schemas/get_clock_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_clock
+          id: 16
+          safety: read_only
+          tags:
+          - Time
+          - ui:clock
+  omniuart/resp/get_clock:
+    subscribe:
+      summary: Receive response for get_clock
+      description: Decoded async payload stream from device after command get_clock
+      message:
+        name: get_clock_Response_Message
+        title: get_clock Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_clock_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_clock
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_clock:
+    publish:
+      summary: &#x27;Send command set_clock (ID: 0x20)&#x27;
+      description: The sensor&#x27;s clock
+      message:
+        name: set_clock_Message
+        title: set_clock Command
+        description: The sensor&#x27;s clock
+        payload:
+          $ref: &#x27;#/components/schemas/set_clock_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_clock
+          id: 32
+          safety: idempotent
+          tags:
+          - Time
+          - ui:clock
+  omniuart/resp/set_clock:
+    subscribe:
+      summary: Receive response for set_clock
+      description: Decoded async payload stream from device after command set_clock
+      message:
+        name: set_clock_Response_Message
+        title: set_clock Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_clock_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_clock
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_time_zone_hours:
+    publish:
+      summary: &#x27;Send command get_time_zone_hours (ID: 0x10)&#x27;
+      description: Hours from UTC
+      message:
+        name: get_time_zone_hours_Message
+        title: get_time_zone_hours Command
+        description: Hours from UTC
+        payload:
+          $ref: &#x27;#/components/schemas/get_time_zone_hours_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_time_zone_hours
+          id: 16
+          safety: read_only
+          tags:
+          - Time
+          - ui:utc-offset-hours
+  omniuart/resp/get_time_zone_hours:
+    subscribe:
+      summary: Receive response for get_time_zone_hours
+      description: Decoded async payload stream from device after command get_time_zone_hours
+      message:
+        name: get_time_zone_hours_Response_Message
+        title: get_time_zone_hours Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_time_zone_hours_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_time_zone_hours
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_time_zone_hours:
+    publish:
+      summary: &#x27;Send command set_time_zone_hours (ID: 0x20)&#x27;
+      description: Hours from UTC
+      message:
+        name: set_time_zone_hours_Message
+        title: set_time_zone_hours Command
+        description: Hours from UTC
+        payload:
+          $ref: &#x27;#/components/schemas/set_time_zone_hours_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_time_zone_hours
+          id: 32
+          safety: idempotent
+          tags:
+          - Time
+  omniuart/resp/set_time_zone_hours:
+    subscribe:
+      summary: Receive response for set_time_zone_hours
+      description: Decoded async payload stream from device after command set_time_zone_hours
+      message:
+        name: set_time_zone_hours_Response_Message
+        title: set_time_zone_hours Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_time_zone_hours_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_time_zone_hours
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_time_zone_minutes:
+    publish:
+      summary: &#x27;Send command get_time_zone_minutes (ID: 0x10)&#x27;
+      description: Minutes added to the hours
+      message:
+        name: get_time_zone_minutes_Message
+        title: get_time_zone_minutes Command
+        description: Minutes added to the hours
+        payload:
+          $ref: &#x27;#/components/schemas/get_time_zone_minutes_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_time_zone_minutes
+          id: 16
+          safety: read_only
+          tags:
+          - Time
+          - ui:utc-offset-minutes
+  omniuart/resp/get_time_zone_minutes:
+    subscribe:
+      summary: Receive response for get_time_zone_minutes
+      description: Decoded async payload stream from device after command get_time_zone_minutes
+      message:
+        name: get_time_zone_minutes_Response_Message
+        title: get_time_zone_minutes Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_time_zone_minutes_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_time_zone_minutes
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_time_zone_minutes:
+    publish:
+      summary: &#x27;Send command set_time_zone_minutes (ID: 0x20)&#x27;
+      description: Minutes added to the hours
+      message:
+        name: set_time_zone_minutes_Message
+        title: set_time_zone_minutes Command
+        description: Minutes added to the hours
+        payload:
+          $ref: &#x27;#/components/schemas/set_time_zone_minutes_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_time_zone_minutes
+          id: 32
+          safety: idempotent
+          tags:
+          - Time
+  omniuart/resp/set_time_zone_minutes:
+    subscribe:
+      summary: Receive response for set_time_zone_minutes
+      description: Decoded async payload stream from device after command set_time_zone_minutes
+      message:
+        name: set_time_zone_minutes_Response_Message
+        title: set_time_zone_minutes Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_time_zone_minutes_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_time_zone_minutes
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_uptime:
+    publish:
+      summary: &#x27;Send command get_uptime (ID: 0x10)&#x27;
+      description: Since the last restart
+      message:
+        name: get_uptime_Message
+        title: get_uptime Command
+        description: Since the last restart
+        payload:
+          $ref: &#x27;#/components/schemas/get_uptime_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_uptime
+          id: 16
+          safety: read_only
+          tags:
+          - Time
+  omniuart/resp/get_uptime:
+    subscribe:
+      summary: Receive response for get_uptime
+      description: Decoded async payload stream from device after command get_uptime
+      message:
+        name: get_uptime_Response_Message
+        title: get_uptime Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_uptime_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_uptime
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_display_brightness:
+    publish:
+      summary: &#x27;Send command get_display_brightness (ID: 0x10)&#x27;
+      description: Backlight
+      message:
+        name: get_display_brightness_Message
+        title: get_display_brightness Command
+        description: Backlight
+        payload:
+          $ref: &#x27;#/components/schemas/get_display_brightness_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_display_brightness
+          id: 16
+          safety: read_only
+          tags:
+          - Display
+  omniuart/resp/get_display_brightness:
+    subscribe:
+      summary: Receive response for get_display_brightness
+      description: Decoded async payload stream from device after command get_display_brightness
+      message:
+        name: get_display_brightness_Response_Message
+        title: get_display_brightness Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_display_brightness_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_display_brightness
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_display_brightness:
+    publish:
+      summary: &#x27;Send command set_display_brightness (ID: 0x20)&#x27;
+      description: Backlight
+      message:
+        name: set_display_brightness_Message
+        title: set_display_brightness Command
+        description: Backlight
+        payload:
+          $ref: &#x27;#/components/schemas/set_display_brightness_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_display_brightness
+          id: 32
+          safety: idempotent
+          tags:
+          - Display
+  omniuart/resp/set_display_brightness:
+    subscribe:
+      summary: Receive response for set_display_brightness
+      description: Decoded async payload stream from device after command set_display_brightness
+      message:
+        name: set_display_brightness_Response_Message
+        title: set_display_brightness Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_display_brightness_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_display_brightness
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_temperature_unit:
+    publish:
+      summary: &#x27;Send command get_temperature_unit (ID: 0x10)&#x27;
+      description: On the sensor&#x27;s own display
+      message:
+        name: get_temperature_unit_Message
+        title: get_temperature_unit Command
+        description: On the sensor&#x27;s own display
+        payload:
+          $ref: &#x27;#/components/schemas/get_temperature_unit_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_temperature_unit
+          id: 16
+          safety: read_only
+          tags:
+          - Display
+  omniuart/resp/get_temperature_unit:
+    subscribe:
+      summary: Receive response for get_temperature_unit
+      description: Decoded async payload stream from device after command get_temperature_unit
+      message:
+        name: get_temperature_unit_Response_Message
+        title: get_temperature_unit Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_temperature_unit_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_temperature_unit
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_temperature_unit:
+    publish:
+      summary: &#x27;Send command set_temperature_unit (ID: 0x20)&#x27;
+      description: On the sensor&#x27;s own display
+      message:
+        name: set_temperature_unit_Message
+        title: set_temperature_unit Command
+        description: On the sensor&#x27;s own display
+        payload:
+          $ref: &#x27;#/components/schemas/set_temperature_unit_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_temperature_unit
+          id: 32
+          safety: idempotent
+          tags:
+          - Display
+  omniuart/resp/set_temperature_unit:
+    subscribe:
+      summary: Receive response for set_temperature_unit
+      description: Decoded async payload stream from device after command set_temperature_unit
+      message:
+        name: set_temperature_unit_Response_Message
+        title: set_temperature_unit Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_temperature_unit_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_temperature_unit
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_display_text:
+    publish:
+      summary: &#x27;Send command get_display_text (ID: 0x10)&#x27;
+      description: What the display shows now
+      message:
+        name: get_display_text_Message
+        title: get_display_text Command
+        description: What the display shows now
+        payload:
+          $ref: &#x27;#/components/schemas/get_display_text_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_display_text
+          id: 16
+          safety: read_only
+          tags:
+          - Display
+          - ui:lcd
+  omniuart/resp/get_display_text:
+    subscribe:
+      summary: Receive response for get_display_text
+      description: Decoded async payload stream from device after command get_display_text
+      message:
+        name: get_display_text_Response_Message
+        title: get_display_text Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_display_text_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_display_text
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/press_button:
+    publish:
+      summary: &#x27;Send command press_button (ID: 0x20)&#x27;
+      description: &#x27;The same as a press of the button on the sensor. A: next page,
+        long: change the unit. B: page before, long: silence the alarm.&#x27;
+      message:
+        name: press_button_Message
+        title: press_button Command
+        description: &#x27;The same as a press of the button on the sensor. A: next page,
+          long: change the unit. B: page before, long: silence the alarm.&#x27;
+        payload:
+          $ref: &#x27;#/components/schemas/press_button_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: press_button
+          id: 32
+          safety: idempotent
+          tags:
+          - Display
+          - ui:button
+  omniuart/resp/press_button:
+    subscribe:
+      summary: Receive response for press_button
+      description: Decoded async payload stream from device after command press_button
+      message:
+        name: press_button_Response_Message
+        title: press_button Response
+        payload:
+          $ref: &#x27;#/components/schemas/press_button_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: press_button
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_alarm_state:
+    publish:
+      summary: &#x27;Send command get_alarm_state (ID: 0x10)&#x27;
+      description: The alarm that is active
+      message:
+        name: get_alarm_state_Message
+        title: get_alarm_state Command
+        description: The alarm that is active
+        payload:
+          $ref: &#x27;#/components/schemas/get_alarm_state_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_alarm_state
+          id: 16
+          safety: read_only
+          tags:
+          - Alarms
+  omniuart/resp/get_alarm_state:
+    subscribe:
+      summary: Receive response for get_alarm_state
+      description: Decoded async payload stream from device after command get_alarm_state
+      message:
+        name: get_alarm_state_Response_Message
+        title: get_alarm_state Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_alarm_state_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_alarm_state
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_temperature_alarm_limit:
+    publish:
+      summary: &#x27;Send command get_temperature_alarm_limit (ID: 0x10)&#x27;
+      description: The alarm starts at this temperature
+      message:
+        name: get_temperature_alarm_limit_Message
+        title: get_temperature_alarm_limit Command
+        description: The alarm starts at this temperature
+        payload:
+          $ref: &#x27;#/components/schemas/get_temperature_alarm_limit_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_temperature_alarm_limit
+          id: 16
+          safety: read_only
+          tags:
+          - Alarms
+  omniuart/resp/get_temperature_alarm_limit:
+    subscribe:
+      summary: Receive response for get_temperature_alarm_limit
+      description: Decoded async payload stream from device after command get_temperature_alarm_limit
+      message:
+        name: get_temperature_alarm_limit_Response_Message
+        title: get_temperature_alarm_limit Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_temperature_alarm_limit_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_temperature_alarm_limit
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_temperature_alarm_limit:
+    publish:
+      summary: &#x27;Send command set_temperature_alarm_limit (ID: 0x20)&#x27;
+      description: The alarm starts at this temperature
+      message:
+        name: set_temperature_alarm_limit_Message
+        title: set_temperature_alarm_limit Command
+        description: The alarm starts at this temperature
+        payload:
+          $ref: &#x27;#/components/schemas/set_temperature_alarm_limit_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_temperature_alarm_limit
+          id: 32
+          safety: idempotent
+          tags:
+          - Alarms
+  omniuart/resp/set_temperature_alarm_limit:
+    subscribe:
+      summary: Receive response for set_temperature_alarm_limit
+      description: Decoded async payload stream from device after command set_temperature_alarm_limit
+      message:
+        name: set_temperature_alarm_limit_Response_Message
+        title: set_temperature_alarm_limit Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_temperature_alarm_limit_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_temperature_alarm_limit
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_alarm_sound:
+    publish:
+      summary: &#x27;Send command get_alarm_sound (ID: 0x10)&#x27;
+      description: Sound the buzzer in an alarm
+      message:
+        name: get_alarm_sound_Message
+        title: get_alarm_sound Command
+        description: Sound the buzzer in an alarm
+        payload:
+          $ref: &#x27;#/components/schemas/get_alarm_sound_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_alarm_sound
+          id: 16
+          safety: read_only
+          tags:
+          - Alarms
+  omniuart/resp/get_alarm_sound:
+    subscribe:
+      summary: Receive response for get_alarm_sound
+      description: Decoded async payload stream from device after command get_alarm_sound
+      message:
+        name: get_alarm_sound_Response_Message
+        title: get_alarm_sound Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_alarm_sound_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_alarm_sound
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_alarm_sound:
+    publish:
+      summary: &#x27;Send command set_alarm_sound (ID: 0x20)&#x27;
+      description: Sound the buzzer in an alarm
+      message:
+        name: set_alarm_sound_Message
+        title: set_alarm_sound Command
+        description: Sound the buzzer in an alarm
+        payload:
+          $ref: &#x27;#/components/schemas/set_alarm_sound_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_alarm_sound
+          id: 32
+          safety: idempotent
+          tags:
+          - Alarms
+  omniuart/resp/set_alarm_sound:
+    subscribe:
+      summary: Receive response for set_alarm_sound
+      description: Decoded async payload stream from device after command set_alarm_sound
+      message:
+        name: set_alarm_sound_Response_Message
+        title: set_alarm_sound Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_alarm_sound_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_alarm_sound
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_alarm_volume:
+    publish:
+      summary: &#x27;Send command get_alarm_volume (ID: 0x10)&#x27;
+      description: Buzzer volume
+      message:
+        name: get_alarm_volume_Message
+        title: get_alarm_volume Command
+        description: Buzzer volume
+        payload:
+          $ref: &#x27;#/components/schemas/get_alarm_volume_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_alarm_volume
+          id: 16
+          safety: read_only
+          tags:
+          - Alarms
+  omniuart/resp/get_alarm_volume:
+    subscribe:
+      summary: Receive response for get_alarm_volume
+      description: Decoded async payload stream from device after command get_alarm_volume
+      message:
+        name: get_alarm_volume_Response_Message
+        title: get_alarm_volume Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_alarm_volume_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_alarm_volume
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_alarm_volume:
+    publish:
+      summary: &#x27;Send command set_alarm_volume (ID: 0x20)&#x27;
+      description: Buzzer volume
+      message:
+        name: set_alarm_volume_Message
+        title: set_alarm_volume Command
+        description: Buzzer volume
+        payload:
+          $ref: &#x27;#/components/schemas/set_alarm_volume_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_alarm_volume
+          id: 32
+          safety: idempotent
+          tags:
+          - Alarms
+  omniuart/resp/set_alarm_volume:
+    subscribe:
+      summary: Receive response for set_alarm_volume
+      description: Decoded async payload stream from device after command set_alarm_volume
+      message:
+        name: set_alarm_volume_Response_Message
+        title: set_alarm_volume Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_alarm_volume_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_alarm_volume
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/test_buzzer:
+    publish:
+      summary: &#x27;Send command test_buzzer (ID: 0x20)&#x27;
+      description: Sound the buzzer for one second
+      message:
+        name: test_buzzer_Message
+        title: test_buzzer Command
+        description: Sound the buzzer for one second
+        payload:
+          $ref: &#x27;#/components/schemas/test_buzzer_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: test_buzzer
+          id: 32
+          safety: mutating
+          safety_reason: The buzzer is loud.
+          tags:
+          - Alarms
+  omniuart/resp/test_buzzer:
+    subscribe:
+      summary: Receive response for test_buzzer
+      description: Decoded async payload stream from device after command test_buzzer
+      message:
+        name: test_buzzer_Response_Message
+        title: test_buzzer Response
+        payload:
+          $ref: &#x27;#/components/schemas/test_buzzer_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: test_buzzer
+          timeout_ms: 3000
+          id: 160
+  omniuart/cmd/get_battery_level:
+    publish:
+      summary: &#x27;Send command get_battery_level (ID: 0x10)&#x27;
+      description: Charge that is left
+      message:
+        name: get_battery_level_Message
+        title: get_battery_level Command
+        description: Charge that is left
+        payload:
+          $ref: &#x27;#/components/schemas/get_battery_level_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_battery_level
+          id: 16
+          safety: read_only
+          tags:
+          - Power
+  omniuart/resp/get_battery_level:
+    subscribe:
+      summary: Receive response for get_battery_level
+      description: Decoded async payload stream from device after command get_battery_level
+      message:
+        name: get_battery_level_Response_Message
+        title: get_battery_level Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_battery_level_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_battery_level
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_battery_voltage:
+    publish:
+      summary: &#x27;Send command get_battery_voltage (ID: 0x10)&#x27;
+      description: Battery voltage
+      message:
+        name: get_battery_voltage_Message
+        title: get_battery_voltage Command
+        description: Battery voltage
+        payload:
+          $ref: &#x27;#/components/schemas/get_battery_voltage_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_battery_voltage
+          id: 16
+          safety: read_only
+          tags:
+          - Power
+  omniuart/resp/get_battery_voltage:
+    subscribe:
+      summary: Receive response for get_battery_voltage
+      description: Decoded async payload stream from device after command get_battery_voltage
+      message:
+        name: get_battery_voltage_Response_Message
+        title: get_battery_voltage Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_battery_voltage_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_battery_voltage
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_power_source:
+    publish:
+      summary: &#x27;Send command get_power_source (ID: 0x10)&#x27;
+      description: What powers the sensor now
+      message:
+        name: get_power_source_Message
+        title: get_power_source Command
+        description: What powers the sensor now
+        payload:
+          $ref: &#x27;#/components/schemas/get_power_source_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_power_source
+          id: 16
+          safety: read_only
+          tags:
+          - Power
+  omniuart/resp/get_power_source:
+    subscribe:
+      summary: Receive response for get_power_source
+      description: Decoded async payload stream from device after command get_power_source
+      message:
+        name: get_power_source_Response_Message
+        title: get_power_source Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_power_source_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_power_source
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_low_power_mode:
+    publish:
+      summary: &#x27;Send command get_low_power_mode (ID: 0x10)&#x27;
+      description: Measure less often to save the battery
+      message:
+        name: get_low_power_mode_Message
+        title: get_low_power_mode Command
+        description: Measure less often to save the battery
+        payload:
+          $ref: &#x27;#/components/schemas/get_low_power_mode_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_low_power_mode
+          id: 16
+          safety: read_only
+          tags:
+          - Power
+  omniuart/resp/get_low_power_mode:
+    subscribe:
+      summary: Receive response for get_low_power_mode
+      description: Decoded async payload stream from device after command get_low_power_mode
+      message:
+        name: get_low_power_mode_Response_Message
+        title: get_low_power_mode Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_low_power_mode_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_low_power_mode
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_low_power_mode:
+    publish:
+      summary: &#x27;Send command set_low_power_mode (ID: 0x20)&#x27;
+      description: Measure less often to save the battery
+      message:
+        name: set_low_power_mode_Message
+        title: set_low_power_mode Command
+        description: Measure less often to save the battery
+        payload:
+          $ref: &#x27;#/components/schemas/set_low_power_mode_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_low_power_mode
+          id: 32
+          safety: idempotent
+          tags:
+          - Power
+  omniuart/resp/set_low_power_mode:
+    subscribe:
+      summary: Receive response for set_low_power_mode
+      description: Decoded async payload stream from device after command set_low_power_mode
+      message:
+        name: set_low_power_mode_Response_Message
+        title: set_low_power_mode Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_low_power_mode_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_low_power_mode
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_measurement_interval:
+    publish:
+      summary: &#x27;Send command get_measurement_interval (ID: 0x10)&#x27;
+      description: Time between measurements
+      message:
+        name: get_measurement_interval_Message
+        title: get_measurement_interval Command
+        description: Time between measurements
+        payload:
+          $ref: &#x27;#/components/schemas/get_measurement_interval_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_measurement_interval
+          id: 16
+          safety: read_only
+          tags:
+          - Power
+  omniuart/resp/get_measurement_interval:
+    subscribe:
+      summary: Receive response for get_measurement_interval
+      description: Decoded async payload stream from device after command get_measurement_interval
+      message:
+        name: get_measurement_interval_Response_Message
+        title: get_measurement_interval Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_measurement_interval_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_measurement_interval
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_measurement_interval:
+    publish:
+      summary: &#x27;Send command set_measurement_interval (ID: 0x20)&#x27;
+      description: Time between measurements
+      message:
+        name: set_measurement_interval_Message
+        title: set_measurement_interval Command
+        description: Time between measurements
+        payload:
+          $ref: &#x27;#/components/schemas/set_measurement_interval_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_measurement_interval
+          id: 32
+          safety: idempotent
+          tags:
+          - Power
+  omniuart/resp/set_measurement_interval:
+    subscribe:
+      summary: Receive response for set_measurement_interval
+      description: Decoded async payload stream from device after command set_measurement_interval
+      message:
+        name: set_measurement_interval_Response_Message
+        title: set_measurement_interval Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_measurement_interval_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_measurement_interval
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_wifi_name:
+    publish:
+      summary: &#x27;Send command get_wifi_name (ID: 0x10)&#x27;
+      description: Wi-Fi network
+      message:
+        name: get_wifi_name_Message
+        title: get_wifi_name Command
+        description: Wi-Fi network
+        payload:
+          $ref: &#x27;#/components/schemas/get_wifi_name_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_wifi_name
+          id: 16
+          safety: read_only
+          tags:
+          - Network
+  omniuart/resp/get_wifi_name:
+    subscribe:
+      summary: Receive response for get_wifi_name
+      description: Decoded async payload stream from device after command get_wifi_name
+      message:
+        name: get_wifi_name_Response_Message
+        title: get_wifi_name Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_wifi_name_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_wifi_name
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_wifi_name:
+    publish:
+      summary: &#x27;Send command set_wifi_name (ID: 0x20)&#x27;
+      description: Wi-Fi network
+      message:
+        name: set_wifi_name_Message
+        title: set_wifi_name Command
+        description: Wi-Fi network
+        payload:
+          $ref: &#x27;#/components/schemas/set_wifi_name_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_wifi_name
+          id: 32
+          safety: idempotent
+          tags:
+          - Network
+  omniuart/resp/set_wifi_name:
+    subscribe:
+      summary: Receive response for set_wifi_name
+      description: Decoded async payload stream from device after command set_wifi_name
+      message:
+        name: set_wifi_name_Response_Message
+        title: set_wifi_name Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_wifi_name_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_wifi_name
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/set_wifi_password:
+    publish:
+      summary: &#x27;Send command set_wifi_password (ID: 0x20)&#x27;
+      description: Can be written, but never read back
+      message:
+        name: set_wifi_password_Message
+        title: set_wifi_password Command
+        description: Can be written, but never read back
+        payload:
+          $ref: &#x27;#/components/schemas/set_wifi_password_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_wifi_password
+          id: 32
+          safety: idempotent
+          tags:
+          - Network
+  omniuart/resp/set_wifi_password:
+    subscribe:
+      summary: Receive response for set_wifi_password
+      description: Decoded async payload stream from device after command set_wifi_password
+      message:
+        name: set_wifi_password_Response_Message
+        title: set_wifi_password Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_wifi_password_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_wifi_password
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_signal_strength:
+    publish:
+      summary: &#x27;Send command get_signal_strength (ID: 0x10)&#x27;
+      description: Wi-Fi signal
+      message:
+        name: get_signal_strength_Message
+        title: get_signal_strength Command
+        description: Wi-Fi signal
+        payload:
+          $ref: &#x27;#/components/schemas/get_signal_strength_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_signal_strength
+          id: 16
+          safety: read_only
+          tags:
+          - Network
+  omniuart/resp/get_signal_strength:
+    subscribe:
+      summary: Receive response for get_signal_strength
+      description: Decoded async payload stream from device after command get_signal_strength
+      message:
+        name: get_signal_strength_Response_Message
+        title: get_signal_strength Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_signal_strength_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_signal_strength
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_ip_address:
+    publish:
+      summary: &#x27;Send command get_ip_address (ID: 0x10)&#x27;
+      description: Given by the network
+      message:
+        name: get_ip_address_Message
+        title: get_ip_address Command
+        description: Given by the network
+        payload:
+          $ref: &#x27;#/components/schemas/get_ip_address_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_ip_address
+          id: 16
+          safety: read_only
+          tags:
+          - Network
+  omniuart/resp/get_ip_address:
+    subscribe:
+      summary: Receive response for get_ip_address
+      description: Decoded async payload stream from device after command get_ip_address
+      message:
+        name: get_ip_address_Response_Message
+        title: get_ip_address Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_ip_address_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_ip_address
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/get_server_address:
+    publish:
+      summary: &#x27;Send command get_server_address (ID: 0x10)&#x27;
+      description: Where the readings go
+      message:
+        name: get_server_address_Message
+        title: get_server_address Command
+        description: Where the readings go
+        payload:
+          $ref: &#x27;#/components/schemas/get_server_address_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_server_address
+          id: 16
+          safety: read_only
+          tags:
+          - Network
+  omniuart/resp/get_server_address:
+    subscribe:
+      summary: Receive response for get_server_address
+      description: Decoded async payload stream from device after command get_server_address
+      message:
+        name: get_server_address_Response_Message
+        title: get_server_address Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_server_address_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_server_address
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_server_address:
+    publish:
+      summary: &#x27;Send command set_server_address (ID: 0x20)&#x27;
+      description: Where the readings go
+      message:
+        name: set_server_address_Message
+        title: set_server_address Command
+        description: Where the readings go
+        payload:
+          $ref: &#x27;#/components/schemas/set_server_address_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_server_address
+          id: 32
+          safety: idempotent
+          tags:
+          - Network
+  omniuart/resp/set_server_address:
+    subscribe:
+      summary: Receive response for set_server_address
+      description: Decoded async payload stream from device after command set_server_address
+      message:
+        name: set_server_address_Response_Message
+        title: set_server_address Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_server_address_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_server_address
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_automatic_reports:
+    publish:
+      summary: &#x27;Send command get_automatic_reports (ID: 0x10)&#x27;
+      description: Send an air_report message by itself, at most every 5 seconds
+      message:
+        name: get_automatic_reports_Message
+        title: get_automatic_reports Command
+        description: Send an air_report message by itself, at most every 5 seconds
+        payload:
+          $ref: &#x27;#/components/schemas/get_automatic_reports_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_automatic_reports
+          id: 16
+          safety: read_only
+          tags:
+          - Network
+  omniuart/resp/get_automatic_reports:
+    subscribe:
+      summary: Receive response for get_automatic_reports
+      description: Decoded async payload stream from device after command get_automatic_reports
+      message:
+        name: get_automatic_reports_Response_Message
+        title: get_automatic_reports Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_automatic_reports_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_automatic_reports
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_automatic_reports:
+    publish:
+      summary: &#x27;Send command set_automatic_reports (ID: 0x20)&#x27;
+      description: Send an air_report message by itself, at most every 5 seconds
+      message:
+        name: set_automatic_reports_Message
+        title: set_automatic_reports Command
+        description: Send an air_report message by itself, at most every 5 seconds
+        payload:
+          $ref: &#x27;#/components/schemas/set_automatic_reports_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_automatic_reports
+          id: 32
+          safety: idempotent
+          tags:
+          - Network
+  omniuart/resp/set_automatic_reports:
+    subscribe:
+      summary: Receive response for set_automatic_reports
+      description: Decoded async payload stream from device after command set_automatic_reports
+      message:
+        name: set_automatic_reports_Response_Message
+        title: set_automatic_reports Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_automatic_reports_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_automatic_reports
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_settings_lock:
+    publish:
+      summary: &#x27;Send command get_settings_lock (ID: 0x10)&#x27;
+      description: When locked, the sensor refuses every other change
+      message:
+        name: get_settings_lock_Message
+        title: get_settings_lock Command
+        description: When locked, the sensor refuses every other change
+        payload:
+          $ref: &#x27;#/components/schemas/get_settings_lock_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_settings_lock
+          id: 16
+          safety: read_only
+          tags:
+          - Security
+  omniuart/resp/get_settings_lock:
+    subscribe:
+      summary: Receive response for get_settings_lock
+      description: Decoded async payload stream from device after command get_settings_lock
+      message:
+        name: get_settings_lock_Response_Message
+        title: get_settings_lock Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_settings_lock_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_settings_lock
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_settings_lock:
+    publish:
+      summary: &#x27;Send command set_settings_lock (ID: 0x20)&#x27;
+      description: When locked, the sensor refuses every other change
+      message:
+        name: set_settings_lock_Message
+        title: set_settings_lock Command
+        description: When locked, the sensor refuses every other change
+        payload:
+          $ref: &#x27;#/components/schemas/set_settings_lock_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_settings_lock
+          id: 32
+          safety: idempotent
+          tags:
+          - Security
+  omniuart/resp/set_settings_lock:
+    subscribe:
+      summary: Receive response for set_settings_lock
+      description: Decoded async payload stream from device after command set_settings_lock
+      message:
+        name: set_settings_lock_Response_Message
+        title: set_settings_lock Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_settings_lock_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_settings_lock
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/get_server_certificate:
+    publish:
+      summary: &#x27;Send command get_server_certificate (ID: 0x10)&#x27;
+      description: Certificate of the server, in several packets
+      message:
+        name: get_server_certificate_Message
+        title: get_server_certificate Command
+        description: Certificate of the server, in several packets
+        payload:
+          $ref: &#x27;#/components/schemas/get_server_certificate_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_server_certificate
+          id: 16
+          safety: read_only
+          tags:
+          - Security
+  omniuart/resp/get_server_certificate:
+    subscribe:
+      summary: Receive response for get_server_certificate
+      description: Decoded async payload stream from device after command get_server_certificate
+      message:
+        name: get_server_certificate_Response_Message
+        title: get_server_certificate Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_server_certificate_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_server_certificate
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/set_server_certificate:
+    publish:
+      summary: &#x27;Send command set_server_certificate (ID: 0x20)&#x27;
+      description: Certificate of the server, in several packets
+      message:
+        name: set_server_certificate_Message
+        title: set_server_certificate Command
+        description: Certificate of the server, in several packets
+        payload:
+          $ref: &#x27;#/components/schemas/set_server_certificate_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: set_server_certificate
+          id: 32
+          safety: mutating
+          safety_reason: The sensor cannot connect with a wrong certificate.
+          tags:
+          - Security
+  omniuart/resp/set_server_certificate:
+    subscribe:
+      summary: Receive response for set_server_certificate
+      description: Decoded async payload stream from device after command set_server_certificate
+      message:
+        name: set_server_certificate_Response_Message
+        title: set_server_certificate Response
+        payload:
+          $ref: &#x27;#/components/schemas/set_server_certificate_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: set_server_certificate
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/allow_update:
+    publish:
+      summary: &#x27;Send command allow_update (ID: 0x20)&#x27;
+      description: &#x27;Step 1: open the update window&#x27;
+      message:
+        name: allow_update_Message
+        title: allow_update Command
+        description: &#x27;Step 1: open the update window&#x27;
+        payload:
+          $ref: &#x27;#/components/schemas/allow_update_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: allow_update
+          id: 32
+          safety: idempotent
+          tags:
+          - Firmware update
+  omniuart/resp/allow_update:
+    subscribe:
+      summary: Receive response for allow_update
+      description: Decoded async payload stream from device after command allow_update
+      message:
+        name: allow_update_Response_Message
+        title: allow_update Response
+        payload:
+          $ref: &#x27;#/components/schemas/allow_update_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: allow_update
+          timeout_ms: 3000
+          id: 160
+  omniuart/cmd/erase_update_storage:
+    publish:
+      summary: &#x27;Send command erase_update_storage (ID: 0x20)&#x27;
+      description: &#x27;Step 2: make room for the new image&#x27;
+      message:
+        name: erase_update_storage_Message
+        title: erase_update_storage Command
+        description: &#x27;Step 2: make room for the new image&#x27;
+        payload:
+          $ref: &#x27;#/components/schemas/erase_update_storage_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: erase_update_storage
+          id: 32
+          safety: destructive
+          safety_reason: Erases an image that was uploaded before.
+          tags:
+          - Firmware update
+  omniuart/resp/erase_update_storage:
+    subscribe:
+      summary: Receive response for erase_update_storage
+      description: Decoded async payload stream from device after command erase_update_storage
+      message:
+        name: erase_update_storage_Response_Message
+        title: erase_update_storage Response
+        payload:
+          $ref: &#x27;#/components/schemas/erase_update_storage_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: erase_update_storage
+          timeout_ms: 3000
+          id: 160
+  omniuart/cmd/write_firmware_image:
+    publish:
+      summary: &#x27;Send command write_firmware_image (ID: 0x20)&#x27;
+      description: &#x27;Step 3: the new image, in blocks of 256 bytes&#x27;
+      message:
+        name: write_firmware_image_Message
+        title: write_firmware_image Command
+        description: &#x27;Step 3: the new image, in blocks of 256 bytes&#x27;
+        payload:
+          $ref: &#x27;#/components/schemas/write_firmware_image_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: write_firmware_image
+          id: 32
+          safety: mutating
+          safety_reason: Writes the update storage.
+          tags:
+          - Firmware update
+  omniuart/resp/write_firmware_image:
+    subscribe:
+      summary: Receive response for write_firmware_image
+      description: Decoded async payload stream from device after command write_firmware_image
+      message:
+        name: write_firmware_image_Response_Message
+        title: write_firmware_image Response
+        payload:
+          $ref: &#x27;#/components/schemas/write_firmware_image_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: write_firmware_image
+          timeout_ms: 500
+          id: 160
+  omniuart/cmd/install_firmware:
+    publish:
+      summary: &#x27;Send command install_firmware (ID: 0x20)&#x27;
+      description: &#x27;Step 4: start the new image&#x27;
+      message:
+        name: install_firmware_Message
+        title: install_firmware Command
+        description: &#x27;Step 4: start the new image&#x27;
+        payload:
+          $ref: &#x27;#/components/schemas/install_firmware_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: install_firmware
+          id: 32
+          safety: destructive
+          safety_reason: The sensor installs the image and restarts.
+          tags:
+          - Firmware update
+          - ui:restarts
+  omniuart/resp/install_firmware:
+    subscribe:
+      summary: Receive response for install_firmware
+      description: Decoded async payload stream from device after command install_firmware
+      message:
+        name: install_firmware_Response_Message
+        title: install_firmware Response
+        payload:
+          $ref: &#x27;#/components/schemas/install_firmware_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: install_firmware
+          timeout_ms: 3000
+          id: 160
+  omniuart/cmd/get_event_log_size:
+    publish:
+      summary: &#x27;Send command get_event_log_size (ID: 0x10)&#x27;
+      description: Also starts the log from the beginning
+      message:
+        name: get_event_log_size_Message
+        title: get_event_log_size Command
+        description: Also starts the log from the beginning
+        payload:
+          $ref: &#x27;#/components/schemas/get_event_log_size_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_event_log_size
+          id: 16
+          safety: read_only
+          tags:
+          - Logs
+  omniuart/resp/get_event_log_size:
+    subscribe:
+      summary: Receive response for get_event_log_size
+      description: Decoded async payload stream from device after command get_event_log_size
+      message:
+        name: get_event_log_size_Response_Message
+        title: get_event_log_size Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_event_log_size_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_event_log_size
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/read_event_log:
+    publish:
+      summary: &#x27;Send command read_event_log (ID: 0x10)&#x27;
+      description: The next part of the log
+      message:
+        name: read_event_log_Message
+        title: read_event_log Command
+        description: The next part of the log
+        payload:
+          $ref: &#x27;#/components/schemas/read_event_log_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: read_event_log
+          id: 16
+          safety: read_only
+          tags:
+          - Logs
+  omniuart/resp/read_event_log:
+    subscribe:
+      summary: Receive response for read_event_log
+      description: Decoded async payload stream from device after command read_event_log
+      message:
+        name: read_event_log_Response_Message
+        title: read_event_log Response
+        payload:
+          $ref: &#x27;#/components/schemas/read_event_log_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: read_event_log
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/clear_event_log:
+    publish:
+      summary: &#x27;Send command clear_event_log (ID: 0x20)&#x27;
+      description: Erase the log
+      message:
+        name: clear_event_log_Message
+        title: clear_event_log Command
+        description: Erase the log
+        payload:
+          $ref: &#x27;#/components/schemas/clear_event_log_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: clear_event_log
+          id: 32
+          safety: destructive
+          safety_reason: The log cannot be recovered.
+          tags:
+          - Logs
+  omniuart/resp/clear_event_log:
+    subscribe:
+      summary: Receive response for clear_event_log
+      description: Decoded async payload stream from device after command clear_event_log
+      message:
+        name: clear_event_log_Response_Message
+        title: clear_event_log Response
+        payload:
+          $ref: &#x27;#/components/schemas/clear_event_log_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: clear_event_log
+          timeout_ms: 3000
+          id: 160
+  omniuart/cmd/get_self_test_result:
+    publish:
+      summary: &#x27;Send command get_self_test_result (ID: 0x10)&#x27;
+      description: Result of the last self-test
+      message:
+        name: get_self_test_result_Message
+        title: get_self_test_result Command
+        description: Result of the last self-test
+        payload:
+          $ref: &#x27;#/components/schemas/get_self_test_result_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: get_self_test_result
+          id: 16
+          safety: read_only
+          tags:
+          - Test and reset
+  omniuart/resp/get_self_test_result:
+    subscribe:
+      summary: Receive response for get_self_test_result
+      description: Decoded async payload stream from device after command get_self_test_result
+      message:
+        name: get_self_test_result_Response_Message
+        title: get_self_test_result Response
+        payload:
+          $ref: &#x27;#/components/schemas/get_self_test_result_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: get_self_test_result
+          timeout_ms: 500
+          id: 144
+  omniuart/cmd/run_self_test:
+    publish:
+      summary: &#x27;Send command run_self_test (ID: 0x20)&#x27;
+      description: Check every sensor
+      message:
+        name: run_self_test_Message
+        title: run_self_test Command
+        description: Check every sensor
+        payload:
+          $ref: &#x27;#/components/schemas/run_self_test_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: run_self_test
+          id: 32
+          safety: idempotent
+          tags:
+          - Test and reset
+  omniuart/resp/run_self_test:
+    subscribe:
+      summary: Receive response for run_self_test
+      description: Decoded async payload stream from device after command run_self_test
+      message:
+        name: run_self_test_Response_Message
+        title: run_self_test Response
+        payload:
+          $ref: &#x27;#/components/schemas/run_self_test_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: run_self_test
+          timeout_ms: 3000
+          id: 160
+  omniuart/cmd/restart:
+    publish:
+      summary: &#x27;Send command restart (ID: 0x20)&#x27;
+      description: Restart the sensor
+      message:
+        name: restart_Message
+        title: restart Command
+        description: Restart the sensor
+        payload:
+          $ref: &#x27;#/components/schemas/restart_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: restart
+          id: 32
+          safety: destructive
+          safety_reason: The sensor stops measuring for a few seconds.
+          tags:
+          - Test and reset
+          - ui:restarts
+  omniuart/resp/restart:
+    subscribe:
+      summary: Receive response for restart
+      description: Decoded async payload stream from device after command restart
+      message:
+        name: restart_Response_Message
+        title: restart Response
+        payload:
+          $ref: &#x27;#/components/schemas/restart_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: restart
+          timeout_ms: 3000
+          id: 160
+  omniuart/cmd/factory_reset:
+    publish:
+      summary: &#x27;Send command factory_reset (ID: 0x20)&#x27;
+      description: Return to the settings from the factory
+      message:
+        name: factory_reset_Message
+        title: factory_reset Command
+        description: Return to the settings from the factory
+        payload:
+          $ref: &#x27;#/components/schemas/factory_reset_Request&#x27;
+        x-omniuart:
+          kind: command
+          name: factory_reset
+          id: 32
+          safety: destructive
+          safety_reason: Every setting is lost. The log and the clock stay.
+          tags:
+          - Test and reset
+  omniuart/resp/factory_reset:
+    subscribe:
+      summary: Receive response for factory_reset
+      description: Decoded async payload stream from device after command factory_reset
+      message:
+        name: factory_reset_Response_Message
+        title: factory_reset Response
+        payload:
+          $ref: &#x27;#/components/schemas/factory_reset_Response&#x27;
+        x-omniuart:
+          kind: response
+          command: factory_reset
+          timeout_ms: 3000
+          id: 160
+  omniuart/telemetry/air_report:
+    subscribe:
+      summary: &#x27;Unsolicited telemetry message air_report (ID: 0x70)&#x27;
+      description: Sent by the sensor itself when automatic reports are on
+      message:
+        name: air_report_Telemetry_Message
+        title: air_report Telemetry
+        description: Sent by the sensor itself when automatic reports are on
+        payload:
+          $ref: &#x27;#/components/schemas/air_report_Telemetry&#x27;
+        x-omniuart:
+          kind: telemetry
+          name: air_report
+          id: 112
+components:
+  messages: {}
+  schemas:
+    get_device_name_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_device_name
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 257
+      description: A name of your choice
+    get_device_name_Response:
+      type: object
+      properties:
+        device_name:
+          type: string
+          x-omniuart:
+            type: string
+      description: Decoded response frame payload for get_device_name
+    set_device_name_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_device_name
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 257
+        device_name:
+          type: string
+          x-omniuart:
+            type: string
+      description: A name of your choice
+    set_device_name_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_device_name
+    get_serial_number_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_serial_number
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 258
+      description: Factory serial number
+    get_serial_number_Response:
+      type: object
+      properties:
+        serial_number:
+          type: string
+          x-omniuart:
+            type: string
+      description: Decoded response frame payload for get_serial_number
+    get_model_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_model
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 259
+      description: Model
+    get_model_Response:
+      type: object
+      properties:
+        model:
+          type: string
+          x-omniuart:
+            type: string
+      description: Decoded response frame payload for get_model
+    get_firmware_version_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_firmware_version
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 260
+      description: Installed firmware
+    get_firmware_version_Response:
+      type: object
+      properties:
+        firmware_version:
+          type: string
+          x-omniuart:
+            type: string
+      description: Decoded response frame payload for get_firmware_version
+    get_hardware_version_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_hardware_version
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 261
+      description: Circuit board version
+    get_hardware_version_Response:
+      type: object
+      properties:
+        hardware_version:
+          type: string
+          x-omniuart:
+            type: string
+      description: Decoded response frame payload for get_hardware_version
+    get_location_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_location
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 262
+      description: Where the sensor is
+    get_location_Response:
+      type: object
+      properties:
+        location:
+          type: string
+          x-omniuart:
+            type: string
+      description: Decoded response frame payload for get_location
+    set_location_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_location
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 262
+        location:
+          type: string
+          x-omniuart:
+            type: string
+      description: Where the sensor is
+    set_location_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_location
+    get_temperature_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_temperature
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 513
+      description: Air temperature
+    get_temperature_Response:
+      type: object
+      properties:
+        temperature:
+          type: number
+          x-unit: &quot;\xB0C&quot;
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: &quot;\xB0C&quot;
+      description: Decoded response frame payload for get_temperature
+    get_humidity_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_humidity
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 514
+      description: Relative humidity
+    get_humidity_Response:
+      type: object
+      properties:
+        humidity:
+          type: number
+          x-unit: &#x27;%&#x27;
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: &#x27;%&#x27;
+      description: Decoded response frame payload for get_humidity
+    get_pressure_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_pressure
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 515
+      description: Air pressure
+    get_pressure_Response:
+      type: object
+      properties:
+        pressure:
+          type: number
+          x-unit: hPa
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: hPa
+      description: Decoded response frame payload for get_pressure
+    get_dew_point_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_dew_point
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 516
+      description: Calculated from temperature and humidity
+    get_dew_point_Response:
+      type: object
+      properties:
+        dew_point:
+          type: number
+          x-unit: &quot;\xB0C&quot;
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: &quot;\xB0C&quot;
+      description: Decoded response frame payload for get_dew_point
+    get_temperature_offset_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_temperature_offset
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 517
+      description: Added to each temperature reading
+    get_temperature_offset_Response:
+      type: object
+      properties:
+        temperature_offset:
+          type: number
+          x-unit: &quot;\xB0C&quot;
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: &quot;\xB0C&quot;
+      description: Decoded response frame payload for get_temperature_offset
+    set_temperature_offset_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_temperature_offset
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 517
+        temperature_offset:
+          type: number
+          x-unit: &quot;\xB0C&quot;
+          minimum: -5.0
+          maximum: 5.0
+          x-omniuart:
+            type: float32
+            endian: big
+            min: -5.0
+            max: 5.0
+            unit: &quot;\xB0C&quot;
+      description: Added to each temperature reading
+    set_temperature_offset_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_temperature_offset
+    get_humidity_offset_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_humidity_offset
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 518
+      description: Added to each humidity reading
+    get_humidity_offset_Response:
+      type: object
+      properties:
+        humidity_offset:
+          type: number
+          x-unit: &#x27;%&#x27;
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: &#x27;%&#x27;
+      description: Decoded response frame payload for get_humidity_offset
+    set_humidity_offset_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_humidity_offset
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 518
+        humidity_offset:
+          type: number
+          x-unit: &#x27;%&#x27;
+          minimum: -10.0
+          maximum: 10.0
+          x-omniuart:
+            type: float32
+            endian: big
+            min: -10.0
+            max: 10.0
+            unit: &#x27;%&#x27;
+      description: Added to each humidity reading
+    set_humidity_offset_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_humidity_offset
+    get_air_quality_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_air_quality
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 769
+      description: The worst of the readings in this group
+    get_air_quality_Response:
+      type: object
+      properties:
+        air_quality:
+          type: string
+          enum:
+          - 0
+          - 1
+          - 2
+          - 3
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: Good
+            - value: 1
+              label: Fair
+            - value: 2
+              label: Poor
+            - value: 3
+              label: Very poor
+      description: Decoded response frame payload for get_air_quality
+    get_co2_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_co2
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 770
+      description: Carbon dioxide
+    get_co2_Response:
+      type: object
+      properties:
+        co2:
+          type: integer
+          x-unit: ppm
+          x-omniuart:
+            type: uint16
+            endian: big
+            unit: ppm
+      description: Decoded response frame payload for get_co2
+    get_voc_index_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_voc_index
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 771
+      description: Volatile organic compounds, 100 is normal
+    get_voc_index_Response:
+      type: object
+      properties:
+        voc_index:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+      description: Decoded response frame payload for get_voc_index
+    get_nox_index_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_nox_index
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 772
+      description: Nitrogen oxides, 1 is normal
+    get_nox_index_Response:
+      type: object
+      properties:
+        nox_index:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+      description: Decoded response frame payload for get_nox_index
+    get_particles_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_particles
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 773
+      description: Particles in the air
+    get_particles_Response:
+      type: object
+      properties:
+        pm1:
+          type: number
+          x-unit: &quot;\xB5g/m\xB3&quot;
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: &quot;\xB5g/m\xB3&quot;
+        pm2_5:
+          type: number
+          x-unit: &quot;\xB5g/m\xB3&quot;
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: &quot;\xB5g/m\xB3&quot;
+        pm10:
+          type: number
+          x-unit: &quot;\xB5g/m\xB3&quot;
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: &quot;\xB5g/m\xB3&quot;
+      description: Decoded response frame payload for get_particles
+    get_co2_alarm_limit_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_co2_alarm_limit
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 774
+      description: The alarm starts at this level
+    get_co2_alarm_limit_Response:
+      type: object
+      properties:
+        co2_alarm_limit:
+          type: integer
+          x-unit: ppm
+          x-omniuart:
+            type: uint16
+            endian: big
+            unit: ppm
+      description: Decoded response frame payload for get_co2_alarm_limit
+    set_co2_alarm_limit_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_co2_alarm_limit
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 774
+        co2_alarm_limit:
+          type: integer
+          x-unit: ppm
+          minimum: 600.0
+          maximum: 5000.0
+          x-omniuart:
+            type: uint16
+            endian: big
+            min: 600.0
+            max: 5000.0
+            unit: ppm
+      description: The alarm starts at this level
+    set_co2_alarm_limit_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_co2_alarm_limit
+    get_fan_mode_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_fan_mode
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 775
+      description: The fan that moves air past the particle sensor
+    get_fan_mode_Response:
+      type: object
+      properties:
+        fan_mode:
+          type: string
+          enum:
+          - 0
+          - 1
+          - 2
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: &#x27;Off&#x27;
+            - value: 1
+              label: Automatic
+            - value: 2
+              label: Always on
+      description: Decoded response frame payload for get_fan_mode
+    set_fan_mode_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_fan_mode
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 775
+        fan_mode:
+          type: string
+          enum:
+          - 0
+          - 1
+          - 2
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: &#x27;Off&#x27;
+            - value: 1
+              label: Automatic
+            - value: 2
+              label: Always on
+      description: The fan that moves air past the particle sensor
+    set_fan_mode_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_fan_mode
+    calibrate_co2_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for calibrate_co2
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 776
+      description: Set the CO2 sensor to outdoor air
+    calibrate_co2_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for calibrate_co2
+    get_presence_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_presence
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1025
+      description: Somebody is in the room
+    get_presence_Response:
+      type: object
+      properties:
+        presence:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: Empty
+            - value: 1
+              label: Occupied
+      description: Decoded response frame payload for get_presence
+    get_movement_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_movement
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1026
+      description: How the person moves
+    get_movement_Response:
+      type: object
+      properties:
+        movement:
+          type: string
+          enum:
+          - 0
+          - 1
+          - 2
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: None
+            - value: 1
+              label: Still
+            - value: 2
+              label: Moving
+      description: Decoded response frame payload for get_movement
+    get_distance_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_distance
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1027
+      description: To the nearest person
+    get_distance_Response:
+      type: object
+      properties:
+        distance:
+          type: number
+          x-unit: m
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: m
+      description: Decoded response frame payload for get_distance
+    get_people_count_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_people_count
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1028
+      description: People in the room
+    get_people_count_Response:
+      type: object
+      properties:
+        people_count:
+          type: integer
+          x-omniuart:
+            type: uint8
+      description: Decoded response frame payload for get_people_count
+    get_breathing_rate_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_breathing_rate
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1029
+      description: Of a person who sits still, or 0
+    get_breathing_rate_Response:
+      type: object
+      properties:
+        breathing_rate:
+          type: integer
+          x-unit: per minute
+          x-omniuart:
+            type: uint8
+            unit: per minute
+      description: Decoded response frame payload for get_breathing_rate
+    get_presence_sensitivity_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_presence_sensitivity
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1030
+      description: Higher finds smaller movements
+    get_presence_sensitivity_Response:
+      type: object
+      properties:
+        presence_sensitivity:
+          type: integer
+          x-unit: &#x27;%&#x27;
+          x-omniuart:
+            type: uint8
+            unit: &#x27;%&#x27;
+      description: Decoded response frame payload for get_presence_sensitivity
+    set_presence_sensitivity_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_presence_sensitivity
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1030
+        presence_sensitivity:
+          type: integer
+          x-unit: &#x27;%&#x27;
+          minimum: 0.0
+          maximum: 100.0
+          x-omniuart:
+            type: uint8
+            min: 0.0
+            max: 100.0
+            unit: &#x27;%&#x27;
+      description: Higher finds smaller movements
+    set_presence_sensitivity_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_presence_sensitivity
+    get_detection_range_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_detection_range
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1031
+      description: People further away are ignored
+    get_detection_range_Response:
+      type: object
+      properties:
+        detection_range:
+          type: number
+          x-unit: m
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: m
+      description: Decoded response frame payload for get_detection_range
+    set_detection_range_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_detection_range
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1031
+        detection_range:
+          type: number
+          x-unit: m
+          minimum: 0.5
+          maximum: 8.0
+          x-omniuart:
+            type: float32
+            endian: big
+            min: 0.5
+            max: 8.0
+            unit: m
+      description: People further away are ignored
+    set_detection_range_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_detection_range
+    get_empty_delay_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_empty_delay
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1032
+      description: Time without a person before the room is empty
+    get_empty_delay_Response:
+      type: object
+      properties:
+        empty_delay:
+          type: integer
+          x-unit: s
+          x-omniuart:
+            type: uint16
+            endian: big
+            unit: s
+      description: Decoded response frame payload for get_empty_delay
+    set_empty_delay_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_empty_delay
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1032
+        empty_delay:
+          type: integer
+          x-unit: s
+          minimum: 5.0
+          maximum: 3600.0
+          x-omniuart:
+            type: uint16
+            endian: big
+            min: 5.0
+            max: 3600.0
+            unit: s
+      description: Time without a person before the room is empty
+    set_empty_delay_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_empty_delay
+    get_light_level_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_light_level
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1281
+      description: Light in the room
+    get_light_level_Response:
+      type: object
+      properties:
+        light_level:
+          type: number
+          x-unit: lx
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: lx
+      description: Decoded response frame payload for get_light_level
+    get_colour_temperature_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_colour_temperature
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1282
+      description: Colour of the light
+    get_colour_temperature_Response:
+      type: object
+      properties:
+        colour_temperature:
+          type: integer
+          x-unit: K
+          x-omniuart:
+            type: uint16
+            endian: big
+            unit: K
+      description: Decoded response frame payload for get_colour_temperature
+    get_sound_level_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_sound_level
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1283
+      description: Sound in the room. No sound is recorded.
+    get_sound_level_Response:
+      type: object
+      properties:
+        sound_level:
+          type: number
+          x-unit: dB
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: dB
+      description: Decoded response frame payload for get_sound_level
+    get_status_light_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_status_light
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1284
+      description: The light on the front
+    get_status_light_Response:
+      type: object
+      properties:
+        status_light:
+          type: string
+          enum:
+          - 0
+          - 1
+          - 2
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: &#x27;Off&#x27;
+            - value: 1
+              label: Dim
+            - value: 2
+              label: Bright
+      description: Decoded response frame payload for get_status_light
+    set_status_light_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_status_light
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1284
+        status_light:
+          type: string
+          enum:
+          - 0
+          - 1
+          - 2
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: &#x27;Off&#x27;
+            - value: 1
+              label: Dim
+            - value: 2
+              label: Bright
+      description: The light on the front
+    set_status_light_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_status_light
+    get_status_light_colour_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_status_light_colour
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1285
+      description: Red, green and blue
+    get_status_light_colour_Response:
+      type: object
+      properties:
+        red:
+          type: integer
+          x-omniuart:
+            type: uint8
+        green:
+          type: integer
+          x-omniuart:
+            type: uint8
+        blue:
+          type: integer
+          x-omniuart:
+            type: uint8
+      description: Decoded response frame payload for get_status_light_colour
+    set_status_light_colour_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_status_light_colour
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1285
+        red:
+          type: integer
+          minimum: 0.0
+          maximum: 255.0
+          x-omniuart:
+            type: uint8
+            min: 0.0
+            max: 255.0
+        green:
+          type: integer
+          minimum: 0.0
+          maximum: 255.0
+          x-omniuart:
+            type: uint8
+            min: 0.0
+            max: 255.0
+        blue:
+          type: integer
+          minimum: 0.0
+          maximum: 255.0
+          x-omniuart:
+            type: uint8
+            min: 0.0
+            max: 255.0
+      description: Red, green and blue
+    set_status_light_colour_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_status_light_colour
+    get_clock_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_clock
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1537
+      description: The sensor&#x27;s clock
+    get_clock_Response:
+      type: object
+      properties:
+        clock:
+          type: integer
+          x-unit: seconds since 1970-01-01
+          x-omniuart:
+            type: uint32
+            endian: big
+            unit: seconds since 1970-01-01
+      description: Decoded response frame payload for get_clock
+    set_clock_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_clock
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1537
+        clock:
+          type: integer
+          x-unit: seconds since 1970-01-01
+          x-omniuart:
+            type: uint32
+            endian: big
+            unit: seconds since 1970-01-01
+      description: The sensor&#x27;s clock
+    set_clock_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_clock
+    get_time_zone_hours_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_time_zone_hours
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1538
+      description: Hours from UTC
+    get_time_zone_hours_Response:
+      type: object
+      properties:
+        time_zone_hours:
+          type: integer
+          x-omniuart:
+            type: int8
+      description: Decoded response frame payload for get_time_zone_hours
+    set_time_zone_hours_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_time_zone_hours
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1538
+        time_zone_hours:
+          type: integer
+          minimum: -12.0
+          maximum: 14.0
+          x-omniuart:
+            type: int8
+            min: -12.0
+            max: 14.0
+      description: Hours from UTC
+    set_time_zone_hours_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_time_zone_hours
+    get_time_zone_minutes_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_time_zone_minutes
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1539
+      description: Minutes added to the hours
+    get_time_zone_minutes_Response:
+      type: object
+      properties:
+        time_zone_minutes:
+          type: integer
+          x-omniuart:
+            type: int8
+      description: Decoded response frame payload for get_time_zone_minutes
+    set_time_zone_minutes_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_time_zone_minutes
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1539
+        time_zone_minutes:
+          type: integer
+          minimum: 0.0
+          maximum: 59.0
+          x-omniuart:
+            type: int8
+            min: 0.0
+            max: 59.0
+      description: Minutes added to the hours
+    set_time_zone_minutes_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_time_zone_minutes
+    get_uptime_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_uptime
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1540
+      description: Since the last restart
+    get_uptime_Response:
+      type: object
+      properties:
+        uptime:
+          type: integer
+          x-unit: s
+          x-omniuart:
+            type: uint32
+            endian: big
+            unit: s
+      description: Decoded response frame payload for get_uptime
+    get_display_brightness_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_display_brightness
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1793
+      description: Backlight
+    get_display_brightness_Response:
+      type: object
+      properties:
+        display_brightness:
+          type: integer
+          x-unit: &#x27;%&#x27;
+          x-omniuart:
+            type: uint8
+            unit: &#x27;%&#x27;
+      description: Decoded response frame payload for get_display_brightness
+    set_display_brightness_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_display_brightness
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1793
+        display_brightness:
+          type: integer
+          x-unit: &#x27;%&#x27;
+          minimum: 0.0
+          maximum: 100.0
+          x-omniuart:
+            type: uint8
+            min: 0.0
+            max: 100.0
+            unit: &#x27;%&#x27;
+      description: Backlight
+    set_display_brightness_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_display_brightness
+    get_temperature_unit_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_temperature_unit
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1794
+      description: On the sensor&#x27;s own display
+    get_temperature_unit_Response:
+      type: object
+      properties:
+        temperature_unit:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: Celsius
+            - value: 1
+              label: Fahrenheit
+      description: Decoded response frame payload for get_temperature_unit
+    set_temperature_unit_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_temperature_unit
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1794
+        temperature_unit:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: Celsius
+            - value: 1
+              label: Fahrenheit
+      description: On the sensor&#x27;s own display
+    set_temperature_unit_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_temperature_unit
+    get_display_text_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_display_text
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1795
+      description: What the display shows now
+    get_display_text_Response:
+      type: object
+      properties:
+        line_1:
+          type: string
+          x-omniuart:
+            type: string
+            length: 16
+        line_2:
+          type: string
+          x-omniuart:
+            type: string
+            length: 16
+      description: Decoded response frame payload for get_display_text
+    press_button_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for press_button
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 1796
+        button:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: A
+            - value: 1
+              label: B
+        press:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: Short
+            - value: 1
+              label: Long
+      description: &#x27;The same as a press of the button on the sensor. A: next page,
+        long: change the unit. B: page before, long: silence the alarm.&#x27;
+    press_button_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for press_button
+    get_alarm_state_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_alarm_state
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2049
+      description: The alarm that is active
+    get_alarm_state_Response:
+      type: object
+      properties:
+        alarm_state:
+          type: string
+          enum:
+          - 0
+          - 1
+          - 2
+          - 3
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: None
+            - value: 1
+              label: CO2 high
+            - value: 2
+              label: Temperature high
+            - value: 3
+              label: Battery low
+      description: Decoded response frame payload for get_alarm_state
+    get_temperature_alarm_limit_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_temperature_alarm_limit
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2050
+      description: The alarm starts at this temperature
+    get_temperature_alarm_limit_Response:
+      type: object
+      properties:
+        temperature_alarm_limit:
+          type: number
+          x-unit: &quot;\xB0C&quot;
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: &quot;\xB0C&quot;
+      description: Decoded response frame payload for get_temperature_alarm_limit
+    set_temperature_alarm_limit_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_temperature_alarm_limit
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2050
+        temperature_alarm_limit:
+          type: number
+          x-unit: &quot;\xB0C&quot;
+          minimum: -20.0
+          maximum: 60.0
+          x-omniuart:
+            type: float32
+            endian: big
+            min: -20.0
+            max: 60.0
+            unit: &quot;\xB0C&quot;
+      description: The alarm starts at this temperature
+    set_temperature_alarm_limit_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_temperature_alarm_limit
+    get_alarm_sound_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_alarm_sound
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2051
+      description: Sound the buzzer in an alarm
+    get_alarm_sound_Response:
+      type: object
+      properties:
+        alarm_sound:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: &#x27;Off&#x27;
+            - value: 1
+              label: &#x27;On&#x27;
+      description: Decoded response frame payload for get_alarm_sound
+    set_alarm_sound_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_alarm_sound
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2051
+        alarm_sound:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: &#x27;Off&#x27;
+            - value: 1
+              label: &#x27;On&#x27;
+      description: Sound the buzzer in an alarm
+    set_alarm_sound_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_alarm_sound
+    get_alarm_volume_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_alarm_volume
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2052
+      description: Buzzer volume
+    get_alarm_volume_Response:
+      type: object
+      properties:
+        alarm_volume:
+          type: integer
+          x-unit: &#x27;%&#x27;
+          x-omniuart:
+            type: uint8
+            unit: &#x27;%&#x27;
+      description: Decoded response frame payload for get_alarm_volume
+    set_alarm_volume_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_alarm_volume
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2052
+        alarm_volume:
+          type: integer
+          x-unit: &#x27;%&#x27;
+          minimum: 0.0
+          maximum: 100.0
+          x-omniuart:
+            type: uint8
+            min: 0.0
+            max: 100.0
+            unit: &#x27;%&#x27;
+      description: Buzzer volume
+    set_alarm_volume_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_alarm_volume
+    test_buzzer_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for test_buzzer
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2053
+      description: Sound the buzzer for one second
+    test_buzzer_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for test_buzzer
+    get_battery_level_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_battery_level
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2305
+      description: Charge that is left
+    get_battery_level_Response:
+      type: object
+      properties:
+        battery_level:
+          type: integer
+          x-unit: &#x27;%&#x27;
+          x-omniuart:
+            type: uint8
+            unit: &#x27;%&#x27;
+      description: Decoded response frame payload for get_battery_level
+    get_battery_voltage_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_battery_voltage
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2306
+      description: Battery voltage
+    get_battery_voltage_Response:
+      type: object
+      properties:
+        battery_voltage:
+          type: number
+          x-unit: V
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: V
+      description: Decoded response frame payload for get_battery_voltage
+    get_power_source_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_power_source
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2307
+      description: What powers the sensor now
+    get_power_source_Response:
+      type: object
+      properties:
+        power_source:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: Battery
+            - value: 1
+              label: USB
+      description: Decoded response frame payload for get_power_source
+    get_low_power_mode_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_low_power_mode
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2308
+      description: Measure less often to save the battery
+    get_low_power_mode_Response:
+      type: object
+      properties:
+        low_power_mode:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: &#x27;Off&#x27;
+            - value: 1
+              label: &#x27;On&#x27;
+      description: Decoded response frame payload for get_low_power_mode
+    set_low_power_mode_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_low_power_mode
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2308
+        low_power_mode:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: &#x27;Off&#x27;
+            - value: 1
+              label: &#x27;On&#x27;
+      description: Measure less often to save the battery
+    set_low_power_mode_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_low_power_mode
+    get_measurement_interval_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_measurement_interval
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2309
+      description: Time between measurements
+    get_measurement_interval_Response:
+      type: object
+      properties:
+        measurement_interval:
+          type: integer
+          x-unit: s
+          x-omniuart:
+            type: uint16
+            endian: big
+            unit: s
+      description: Decoded response frame payload for get_measurement_interval
+    set_measurement_interval_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_measurement_interval
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2309
+        measurement_interval:
+          type: integer
+          x-unit: s
+          minimum: 1.0
+          maximum: 3600.0
+          x-omniuart:
+            type: uint16
+            endian: big
+            min: 1.0
+            max: 3600.0
+            unit: s
+      description: Time between measurements
+    set_measurement_interval_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_measurement_interval
+    get_wifi_name_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_wifi_name
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2561
+      description: Wi-Fi network
+    get_wifi_name_Response:
+      type: object
+      properties:
+        wifi_name:
+          type: string
+          x-omniuart:
+            type: string
+      description: Decoded response frame payload for get_wifi_name
+    set_wifi_name_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_wifi_name
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2561
+        wifi_name:
+          type: string
+          x-omniuart:
+            type: string
+      description: Wi-Fi network
+    set_wifi_name_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_wifi_name
+    set_wifi_password_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_wifi_password
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2562
+        wifi_password:
+          type: string
+          x-omniuart:
+            type: string
+      description: Can be written, but never read back
+    set_wifi_password_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_wifi_password
+    get_signal_strength_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_signal_strength
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2563
+      description: Wi-Fi signal
+    get_signal_strength_Response:
+      type: object
+      properties:
+        signal_strength:
+          type: integer
+          x-unit: dBm
+          x-omniuart:
+            type: int8
+            unit: dBm
+      description: Decoded response frame payload for get_signal_strength
+    get_ip_address_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_ip_address
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2564
+      description: Given by the network
+    get_ip_address_Response:
+      type: object
+      properties:
+        ip_address:
+          type: string
+          x-omniuart:
+            type: string
+      description: Decoded response frame payload for get_ip_address
+    get_server_address_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_server_address
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2565
+      description: Where the readings go
+    get_server_address_Response:
+      type: object
+      properties:
+        server_address:
+          type: string
+          x-omniuart:
+            type: string
+      description: Decoded response frame payload for get_server_address
+    set_server_address_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_server_address
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2565
+        server_address:
+          type: string
+          x-omniuart:
+            type: string
+      description: Where the readings go
+    set_server_address_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_server_address
+    get_automatic_reports_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_automatic_reports
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2566
+      description: Send an air_report message by itself, at most every 5 seconds
+    get_automatic_reports_Response:
+      type: object
+      properties:
+        automatic_reports:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: &#x27;Off&#x27;
+            - value: 1
+              label: &#x27;On&#x27;
+      description: Decoded response frame payload for get_automatic_reports
+    set_automatic_reports_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_automatic_reports
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2566
+        automatic_reports:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: &#x27;Off&#x27;
+            - value: 1
+              label: &#x27;On&#x27;
+      description: Send an air_report message by itself, at most every 5 seconds
+    set_automatic_reports_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_automatic_reports
+    get_settings_lock_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_settings_lock
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2817
+      description: When locked, the sensor refuses every other change
+    get_settings_lock_Response:
+      type: object
+      properties:
+        settings_lock:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: Unlocked
+            - value: 1
+              label: Locked
+      description: Decoded response frame payload for get_settings_lock
+    set_settings_lock_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_settings_lock
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2817
+        settings_lock:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: Unlocked
+            - value: 1
+              label: Locked
+      description: When locked, the sensor refuses every other change
+    set_settings_lock_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_settings_lock
+    get_server_certificate_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_server_certificate
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2818
+      description: Certificate of the server, in several packets
+    get_server_certificate_Response:
+      type: object
+      properties:
+        packet:
+          type: string
+          pattern: ^[0-9a-fA-F]*$
+          x-omniuart:
+            type: bytes
+      description: Decoded response frame payload for get_server_certificate
+    set_server_certificate_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for set_server_certificate
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 2818
+        packet:
+          type: string
+          pattern: ^[0-9a-fA-F]*$
+          x-omniuart:
+            type: bytes
+      description: Certificate of the server, in several packets
+    set_server_certificate_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for set_server_certificate
+    allow_update_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for allow_update
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 3073
+      description: &#x27;Step 1: open the update window&#x27;
+    allow_update_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for allow_update
+    erase_update_storage_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for erase_update_storage
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 3074
+      description: &#x27;Step 2: make room for the new image&#x27;
+    erase_update_storage_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for erase_update_storage
+    write_firmware_image_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for write_firmware_image
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 3075
+        offset:
+          type: integer
+          x-omniuart:
+            type: uint32
+            endian: big
+        data:
+          type: string
+          pattern: ^[0-9a-fA-F]{512}$
+          x-omniuart:
+            type: bytes
+            length: 256
+      description: &#x27;Step 3: the new image, in blocks of 256 bytes&#x27;
+    write_firmware_image_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for write_firmware_image
+    install_firmware_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for install_firmware
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 3076
+      description: &#x27;Step 4: start the new image&#x27;
+    install_firmware_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for install_firmware
+    get_event_log_size_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_event_log_size
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 3329
+      description: Also starts the log from the beginning
+    get_event_log_size_Response:
+      type: object
+      properties:
+        size:
+          type: integer
+          x-unit: bytes
+          x-omniuart:
+            type: uint32
+            endian: big
+            unit: bytes
+      description: Decoded response frame payload for get_event_log_size
+    read_event_log_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for read_event_log
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 3330
+      description: The next part of the log
+    read_event_log_Response:
+      type: object
+      properties:
+        data:
+          type: string
+          pattern: ^[0-9a-fA-F]*$
+          x-omniuart:
+            type: bytes
+      description: Decoded response frame payload for read_event_log
+    clear_event_log_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for clear_event_log
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 3331
+      description: Erase the log
+    clear_event_log_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for clear_event_log
+    get_self_test_result_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 16
+          description: Opcode ID for get_self_test_result
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 3585
+      description: Result of the last self-test
+    get_self_test_result_Response:
+      type: object
+      properties:
+        self_test_result:
+          type: string
+          enum:
+          - 0
+          - 1
+          - 2
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: Not run
+            - value: 1
+              label: Passed
+            - value: 2
+              label: Failed
+      description: Decoded response frame payload for get_self_test_result
+    run_self_test_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for run_self_test
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 3586
+      description: Check every sensor
+    run_self_test_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for run_self_test
+    restart_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for restart
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 3587
+      description: Restart the sensor
+    restart_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for restart
+    factory_reset_Request:
+      type: object
+      properties:
+        command_id:
+          type: integer
+          const: 32
+          description: Opcode ID for factory_reset
+          x-omniuart:
+            role: command_id
+        item:
+          type: integer
+          x-omniuart:
+            type: uint16
+            endian: big
+            fixed: 3588
+      description: Return to the settings from the factory
+    factory_reset_Response:
+      type: object
+      properties: {}
+      description: Decoded response frame payload for factory_reset
+    air_report_Telemetry:
+      type: object
+      properties:
+        temperature:
+          type: number
+          x-unit: &quot;\xB0C&quot;
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: &quot;\xB0C&quot;
+        humidity:
+          type: number
+          x-unit: &#x27;%&#x27;
+          x-omniuart:
+            type: float32
+            endian: big
+            unit: &#x27;%&#x27;
+        co2:
+          type: integer
+          x-unit: ppm
+          x-omniuart:
+            type: uint16
+            endian: big
+            unit: ppm
+        presence:
+          type: string
+          enum:
+          - 0
+          - 1
+          x-omniuart:
+            type: enum
+            options:
+            - value: 0
+              label: Empty
+            - value: 1
+              label: Occupied
+      description: Sent by the sensor itself when automatic reports are on
+</code></pre>
+</body>
+</html>

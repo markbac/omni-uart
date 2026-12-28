@@ -475,6 +475,871 @@
    "request": "02 00 00 00 00 C0 84"
   }
  },
+ "iot_multi_sensor.yaml": {
+  "allow_update": {
+   "decoded": {
+    "item": 3073
+   },
+   "params": {},
+   "request": "C3 3C 00 02 20 0C 01 2F EE",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "calibrate_co2": {
+   "decoded": {
+    "item": 776
+   },
+   "params": {},
+   "request": "C3 3C 00 02 20 03 08 AE F9",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "clear_event_log": {
+   "decoded": {
+    "item": 3331
+   },
+   "params": {},
+   "request": "C3 3C 00 02 20 0D 03 3C 9D",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "erase_update_storage": {
+   "decoded": {
+    "item": 3074
+   },
+   "params": {},
+   "request": "C3 3C 00 02 20 0C 02 1F 8D",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "factory_reset": {
+   "decoded": {
+    "item": 3588
+   },
+   "params": {},
+   "request": "C3 3C 00 02 20 0E 04 19 29",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "get_air_quality": {
+   "decoded": {
+    "item": 769
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 03 01 FA 75",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_alarm_sound": {
+   "decoded": {
+    "item": 2051
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 08 03 06 CD",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_alarm_state": {
+   "decoded": {
+    "item": 2049
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 08 01 26 8F",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_alarm_volume": {
+   "decoded": {
+    "item": 2052
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 08 04 76 2A",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_automatic_reports": {
+   "decoded": {
+    "item": 2566
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 0A 06 30 0A",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_battery_level": {
+   "decoded": {
+    "item": 2305
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 09 01 15 BE",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_battery_voltage": {
+   "decoded": {
+    "item": 2306
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 09 02 25 DD",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_breathing_rate": {
+   "decoded": {
+    "item": 1029
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 04 05 23 66",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_clock": {
+   "decoded": {
+    "item": 1537
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 06 01 05 80",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_co2": {
+   "decoded": {
+    "item": 770
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 03 02 CA 16",
+   "response": "C3 3C 00 02 90 00 00 84 5D"
+  },
+  "get_co2_alarm_limit": {
+   "decoded": {
+    "item": 774
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 03 06 8A 92",
+   "response": "C3 3C 00 02 90 00 00 84 5D"
+  },
+  "get_colour_temperature": {
+   "decoded": {
+    "item": 1282
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 05 02 60 B0",
+   "response": "C3 3C 00 02 90 00 00 84 5D"
+  },
+  "get_detection_range": {
+   "decoded": {
+    "item": 1031
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 04 07 03 24",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_device_name": {
+   "decoded": {
+    "item": 257
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 01 01 9C 17",
+   "response": "C3 3C 00 00 90 4F 25"
+  },
+  "get_dew_point": {
+   "decoded": {
+    "item": 516
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 02 04 99 E1",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_display_brightness": {
+   "decoded": {
+    "item": 1793
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 07 01 36 B1",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_display_text": {
+   "decoded": {
+    "item": 1795
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 07 03 16 F3",
+   "response": "C3 3C 00 20 90 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 A0 FB"
+  },
+  "get_distance": {
+   "decoded": {
+    "item": 1027
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 04 03 43 A0",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_empty_delay": {
+   "decoded": {
+    "item": 1032
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 04 08 F2 CB",
+   "response": "C3 3C 00 02 90 00 00 84 5D"
+  },
+  "get_event_log_size": {
+   "decoded": {
+    "item": 3329
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 0D 01 D9 7A",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_fan_mode": {
+   "decoded": {
+    "item": 775
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 03 07 9A B3",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_firmware_version": {
+   "decoded": {
+    "item": 260
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 01 04 CC B2",
+   "response": "C3 3C 00 00 90 4F 25"
+  },
+  "get_hardware_version": {
+   "decoded": {
+    "item": 261
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 01 05 DC 93",
+   "response": "C3 3C 00 00 90 4F 25"
+  },
+  "get_humidity": {
+   "decoded": {
+    "item": 514
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 02 02 F9 27",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_humidity_offset": {
+   "decoded": {
+    "item": 518
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 02 06 B9 A3",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_ip_address": {
+   "decoded": {
+    "item": 2564
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 0A 04 10 48",
+   "response": "C3 3C 00 00 90 4F 25"
+  },
+  "get_light_level": {
+   "decoded": {
+    "item": 1281
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 05 01 50 D3",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_location": {
+   "decoded": {
+    "item": 262
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 01 06 EC F0",
+   "response": "C3 3C 00 00 90 4F 25"
+  },
+  "get_low_power_mode": {
+   "decoded": {
+    "item": 2308
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 09 04 45 1B",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_measurement_interval": {
+   "decoded": {
+    "item": 2309
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 09 05 55 3A",
+   "response": "C3 3C 00 02 90 00 00 84 5D"
+  },
+  "get_model": {
+   "decoded": {
+    "item": 259
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 01 03 BC 55",
+   "response": "C3 3C 00 00 90 4F 25"
+  },
+  "get_movement": {
+   "decoded": {
+    "item": 1026
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 04 02 53 81",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_nox_index": {
+   "decoded": {
+    "item": 772
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 03 04 AA D0",
+   "response": "C3 3C 00 02 90 00 00 84 5D"
+  },
+  "get_particles": {
+   "decoded": {
+    "item": 773
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 03 05 BA F1",
+   "response": "C3 3C 00 0C 90 00 00 00 00 00 00 00 00 00 00 00 00 FB 19"
+  },
+  "get_people_count": {
+   "decoded": {
+    "item": 1028
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 04 04 33 47",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_power_source": {
+   "decoded": {
+    "item": 2307
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 09 03 35 FC",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_presence": {
+   "decoded": {
+    "item": 1025
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 04 01 63 E2",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_presence_sensitivity": {
+   "decoded": {
+    "item": 1030
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 04 06 13 05",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_pressure": {
+   "decoded": {
+    "item": 515
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 02 03 E9 06",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_self_test_result": {
+   "decoded": {
+    "item": 3585
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 0E 01 8C 29",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_serial_number": {
+   "decoded": {
+    "item": 258
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 01 02 AC 74",
+   "response": "C3 3C 00 00 90 4F 25"
+  },
+  "get_server_address": {
+   "decoded": {
+    "item": 2565
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 0A 05 00 69",
+   "response": "C3 3C 00 00 90 4F 25"
+  },
+  "get_server_certificate": {
+   "decoded": {
+    "item": 2818
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 0B 02 43 BF",
+   "response": "C3 3C 00 00 90 4F 25"
+  },
+  "get_settings_lock": {
+   "decoded": {
+    "item": 2817
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 0B 01 73 DC",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_signal_strength": {
+   "decoded": {
+    "item": 2563
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 0A 03 60 AF",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_sound_level": {
+   "decoded": {
+    "item": 1283
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 05 03 70 91",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_status_light": {
+   "decoded": {
+    "item": 1284
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 05 04 00 76",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_status_light_colour": {
+   "decoded": {
+    "item": 1285
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 05 05 10 57",
+   "response": "C3 3C 00 03 90 00 00 00 26 5D"
+  },
+  "get_temperature": {
+   "decoded": {
+    "item": 513
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 02 01 C9 44",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_temperature_alarm_limit": {
+   "decoded": {
+    "item": 2050
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 08 02 16 EC",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_temperature_offset": {
+   "decoded": {
+    "item": 517
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 02 05 89 C0",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_temperature_unit": {
+   "decoded": {
+    "item": 1794
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 07 02 06 D2",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_time_zone_hours": {
+   "decoded": {
+    "item": 1538
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 06 02 35 E3",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_time_zone_minutes": {
+   "decoded": {
+    "item": 1539
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 06 03 25 C2",
+   "response": "C3 3C 00 01 90 00 AB 1B"
+  },
+  "get_uptime": {
+   "decoded": {
+    "item": 1540
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 06 04 55 25",
+   "response": "C3 3C 00 04 90 00 00 00 00 D1 E5"
+  },
+  "get_voc_index": {
+   "decoded": {
+    "item": 771
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 03 03 DA 37",
+   "response": "C3 3C 00 02 90 00 00 84 5D"
+  },
+  "get_wifi_name": {
+   "decoded": {
+    "item": 2561
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 0A 01 40 ED",
+   "response": "C3 3C 00 00 90 4F 25"
+  },
+  "install_firmware": {
+   "decoded": {
+    "item": 3076
+   },
+   "params": {},
+   "request": "C3 3C 00 02 20 0C 04 7F 4B",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "press_button": {
+   "decoded": {
+    "button": 0,
+    "item": 1796,
+    "press": 0
+   },
+   "params": {
+    "button": 0,
+    "press": 0
+   },
+   "request": "C3 3C 00 04 20 07 04 00 00 72 36",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "read_event_log": {
+   "decoded": {
+    "item": 3330
+   },
+   "params": {},
+   "request": "C3 3C 00 02 10 0D 02 E9 19",
+   "response": "C3 3C 00 00 90 4F 25"
+  },
+  "restart": {
+   "decoded": {
+    "item": 3587
+   },
+   "params": {},
+   "request": "C3 3C 00 02 20 0E 03 69 CE",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "run_self_test": {
+   "decoded": {
+    "item": 3586
+   },
+   "params": {},
+   "request": "C3 3C 00 02 20 0E 02 79 EF",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_alarm_sound": {
+   "decoded": {
+    "alarm_sound": 0,
+    "item": 2051
+   },
+   "params": {
+    "alarm_sound": 0
+   },
+   "request": "C3 3C 00 03 20 08 03 00 2B 7E",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_alarm_volume": {
+   "decoded": {
+    "alarm_volume": 0,
+    "item": 2052
+   },
+   "params": {
+    "alarm_volume": 0.0
+   },
+   "request": "C3 3C 00 03 20 08 04 00 B2 E9",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_automatic_reports": {
+   "decoded": {
+    "automatic_reports": 0,
+    "item": 2566
+   },
+   "params": {
+    "automatic_reports": 0
+   },
+   "request": "C3 3C 00 03 20 0A 06 00 BA EB",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_clock": {
+   "decoded": {
+    "clock": 0,
+    "item": 1537
+   },
+   "params": {
+    "clock": 0
+   },
+   "request": "C3 3C 00 06 20 06 01 00 00 00 00 D1 FF",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_co2_alarm_limit": {
+   "decoded": {
+    "co2_alarm_limit": 600,
+    "item": 774
+   },
+   "params": {
+    "co2_alarm_limit": 600.0
+   },
+   "request": "C3 3C 00 04 20 03 06 02 58 6B 38",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_detection_range": {
+   "decoded": {
+    "detection_range": 0.5,
+    "item": 1031
+   },
+   "params": {
+    "detection_range": 0.5
+   },
+   "request": "C3 3C 00 06 20 04 07 3F 00 00 00 6F 3D",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_device_name": {
+   "decoded": {
+    "device_name": "A",
+    "item": 257
+   },
+   "params": {
+    "device_name": "A"
+   },
+   "request": "C3 3C 00 03 20 01 01 41 8B 68",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_display_brightness": {
+   "decoded": {
+    "display_brightness": 0,
+    "item": 1793
+   },
+   "params": {
+    "display_brightness": 0.0
+   },
+   "request": "C3 3C 00 03 20 07 01 00 61 2D",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_empty_delay": {
+   "decoded": {
+    "empty_delay": 5,
+    "item": 1032
+   },
+   "params": {
+    "empty_delay": 5.0
+   },
+   "request": "C3 3C 00 04 20 04 08 00 05 CC 2E",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_fan_mode": {
+   "decoded": {
+    "fan_mode": 0,
+    "item": 775
+   },
+   "params": {
+    "fan_mode": 0
+   },
+   "request": "C3 3C 00 03 20 03 07 00 17 4B",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_humidity_offset": {
+   "decoded": {
+    "humidity_offset": 0.0,
+    "item": 518
+   },
+   "params": {
+    "humidity_offset": 0
+   },
+   "request": "C3 3C 00 06 20 02 06 00 00 00 00 B0 8A",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_location": {
+   "decoded": {
+    "item": 262,
+    "location": "A"
+   },
+   "params": {
+    "location": "A"
+   },
+   "request": "C3 3C 00 03 20 01 06 41 12 FF",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_low_power_mode": {
+   "decoded": {
+    "item": 2308,
+    "low_power_mode": 0
+   },
+   "params": {
+    "low_power_mode": 0
+   },
+   "request": "C3 3C 00 03 20 09 04 00 85 D9",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_measurement_interval": {
+   "decoded": {
+    "item": 2309,
+    "measurement_interval": 1
+   },
+   "params": {
+    "measurement_interval": 1.0
+   },
+   "request": "C3 3C 00 04 20 09 05 00 01 F7 7D",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_presence_sensitivity": {
+   "decoded": {
+    "item": 1030,
+    "presence_sensitivity": 0
+   },
+   "params": {
+    "presence_sensitivity": 0.0
+   },
+   "request": "C3 3C 00 03 20 04 06 00 A1 EA",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_server_address": {
+   "decoded": {
+    "item": 2565,
+    "server_address": "A"
+   },
+   "params": {
+    "server_address": "A"
+   },
+   "request": "C3 3C 00 03 20 0A 05 41 B7 5D",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_server_certificate": {
+   "decoded": {
+    "item": 2818,
+    "packet": "01"
+   },
+   "params": {
+    "packet": "01"
+   },
+   "request": "C3 3C 00 03 20 0B 02 01 51 3E",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_settings_lock": {
+   "decoded": {
+    "item": 2817,
+    "settings_lock": 0
+   },
+   "params": {
+    "settings_lock": 0
+   },
+   "request": "C3 3C 00 03 20 0B 01 00 14 4C",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_status_light": {
+   "decoded": {
+    "item": 1284,
+    "status_light": 0
+   },
+   "params": {
+    "status_light": 0
+   },
+   "request": "C3 3C 00 03 20 05 04 00 F0 B8",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_status_light_colour": {
+   "decoded": {
+    "blue": 0,
+    "green": 0,
+    "item": 1285,
+    "red": 0
+   },
+   "params": {
+    "blue": 0.0,
+    "green": 0.0,
+    "red": 0.0
+   },
+   "request": "C3 3C 00 05 20 05 05 00 00 00 E2 83",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_temperature_alarm_limit": {
+   "decoded": {
+    "item": 2050,
+    "temperature_alarm_limit": 0.0
+   },
+   "params": {
+    "temperature_alarm_limit": 0
+   },
+   "request": "C3 3C 00 06 20 08 02 00 00 00 00 BF 8E",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_temperature_offset": {
+   "decoded": {
+    "item": 517,
+    "temperature_offset": 0.0
+   },
+   "params": {
+    "temperature_offset": 0
+   },
+   "request": "C3 3C 00 06 20 02 05 00 00 00 00 5E 58",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_temperature_unit": {
+   "decoded": {
+    "item": 1794,
+    "temperature_unit": 0
+   },
+   "params": {
+    "temperature_unit": 0
+   },
+   "request": "C3 3C 00 03 20 07 02 00 34 7E",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_time_zone_hours": {
+   "decoded": {
+    "item": 1538,
+    "time_zone_hours": 0
+   },
+   "params": {
+    "time_zone_hours": 0
+   },
+   "request": "C3 3C 00 03 20 06 02 00 03 4E",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_time_zone_minutes": {
+   "decoded": {
+    "item": 1539,
+    "time_zone_minutes": 0
+   },
+   "params": {
+    "time_zone_minutes": 0.0
+   },
+   "request": "C3 3C 00 03 20 06 03 00 30 7F",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_wifi_name": {
+   "decoded": {
+    "item": 2561,
+    "wifi_name": "A"
+   },
+   "params": {
+    "wifi_name": "A"
+   },
+   "request": "C3 3C 00 03 20 0A 01 41 7B 99",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "set_wifi_password": {
+   "decoded": {
+    "item": 2562,
+    "wifi_password": "A"
+   },
+   "params": {
+    "wifi_password": "A"
+   },
+   "request": "C3 3C 00 03 20 0A 02 41 2E CA",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "test_buzzer": {
+   "decoded": {
+    "item": 2053
+   },
+   "params": {},
+   "request": "C3 3C 00 02 20 08 05 A3 AE",
+   "response": "C3 3C 00 00 A0 79 76"
+  },
+  "write_firmware_image": {
+   "decoded": {
+    "data": "01010101000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "item": 3075,
+    "offset": 0
+   },
+   "params": {
+    "data": "01 01 01 01",
+    "offset": 0
+   },
+   "request": "C3 3C 01 06 20 0C 03 00 00 00 00 01 01 01 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 1C E3",
+   "response": "C3 3C 00 00 A0 79 76"
+  }
+ },
  "j1708-uart-interface.json": {
   "Message": {
    "decoded": {
