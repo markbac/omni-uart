@@ -117,13 +117,8 @@ class BackgroundDevice:
             if port == VIRTUAL_PORT:
                 self._virtual = True
             else:
-                transport = HardwareSerialTransport(port, baudrate=baudrate, serial_config=serial_config)
+                transport = HardwareSerialTransport(port, baudrate=baudrate, serial_config=serial_config, rts=rts, dtr=dtr)
                 await transport.open()  # raises when the port is missing or busy
-                try:
-                    await transport.set_pin_state("rts", rts)
-                    await transport.set_pin_state("dtr", dtr)
-                except Exception:  # noqa: BLE001 - not every port supports modem lines
-                    pass
                 self._transport = transport
             self._port = port
             self._read_only = read_only

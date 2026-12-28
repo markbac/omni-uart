@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: BACnet MS/TP (Master-Slave/Token-Passing)
 
 **Version**: `ANSI/ASHRAE 135`  
-**Physical Layer**: `9600 bps, 8N1.0`  
+**Physical Layer**: `38400 bps, 8N1`  
 **Framing**: `binary`  
 **Integrity Algorithm**: `crc8`  
 
@@ -35,12 +35,12 @@ info:
     entirely absent when there''s no data, not just zero-length.'
 servers:
   serial_link:
-    url: serial://tty/9600
+    url: serial://tty/38400
     protocol: serial
-    description: Physical UART Transport (9600 bps, 8N1.0)
+    description: Physical UART Transport (38400 bps, 8N1)
     bindings:
       serial:
-        baudRate: 9600
+        baudRate: 38400
         dataBits: 8
         parity: none
         stopBits: 1.0

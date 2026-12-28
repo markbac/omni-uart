@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: DNP3 (Distributed Network Protocol), serial data link layer
 
 **Version**: `DNP3-2013`  
-**Physical Layer**: `9600 bps, 8N1.0`  
+**Physical Layer**: `9600 bps, 8N1`  
 **Framing**: `binary`  
 **Integrity Algorithm**: `crc16_dnp`  
 
@@ -38,7 +38,7 @@ servers:
   serial_link:
     url: serial://tty/9600
     protocol: serial
-    description: Physical UART Transport (9600 bps, 8N1.0)
+    description: Physical UART Transport (9600 bps, 8N1)
     bindings:
       serial:
         baudRate: 9600

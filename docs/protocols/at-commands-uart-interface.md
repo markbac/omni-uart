@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: AT Command Set for a GSM/Cellular Modem (Hayes + 3GPP TS 27.007 subset)
 
 **Version**: `V.250 / TS 27.007`  
-**Physical Layer**: `9600 bps, 8N1.0`  
+**Physical Layer**: `115200 bps, 8N1`  
 **Framing**: `delimited`  
 **Integrity Algorithm**: `none`  
 
@@ -466,12 +466,12 @@ info:
     by Ctrl-Z instead, via endDelimiterOverride -- see its own description.'
 servers:
   serial_link:
-    url: serial://tty/9600
+    url: serial://tty/115200
     protocol: serial
-    description: Physical UART Transport (9600 bps, 8N1.0)
+    description: Physical UART Transport (115200 bps, 8N1)
     bindings:
       serial:
-        baudRate: 9600
+        baudRate: 115200
         dataBits: 8
         parity: none
         stopBits: 1.0

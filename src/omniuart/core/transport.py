@@ -5,6 +5,7 @@ from __future__ import annotations
 import abc
 import asyncio
 import logging
+import math
 import random
 import re
 import time
@@ -56,6 +57,8 @@ def list_available_ports(include_virtual: bool = True) -> List[Dict[str, str]]:
 
 
 _READ_SLICE_S = 0.05
+# How long a device may refuse data (flow control) before a write fails, on top of the sending time.
+_WRITE_STALL_S = 5.0
 _PINS = ("dtr", "rts")
 
 
@@ -73,6 +76,8 @@ class AsyncTransport(abc.ABC):
     # Until when (event loop time) the reply to a request that timed out may still arrive. It is kept here
     # because sessions come and go on one open link.
     late_reply_until: float = 0.0
+    # The time one character takes on the line. 0 when the link has no baud rate.
+    char_ms: float = 0.0
 
     @abc.abstractmethod
     async def open(self) -> None:
@@ -384,9 +389,14 @@ class HardwareSerialTransport(AsyncTransport):
         baudrate: int = 115200,
         timeout: float = 1.0,
         serial_config: Optional[SerialConfig] = None,
+        rts: bool = True,
+        dtr: bool = True,
     ) -> None:
         self.port = port
         self.baudrate = baudrate
+        self.rts = rts
+        self.dtr = dtr
+        self.char_ms = (serial_config or SerialConfig(baudrate=115200)).char_ms(baudrate) if baudrate > 0 else 0.0
         self.timeout = timeout
         self.serial_config = serial_config
         self._serial: Optional[serial.Serial] = None
@@ -397,6 +407,8 @@ class HardwareSerialTransport(AsyncTransport):
         cfg = self.serial_config
         if cfg is None:
             return {}
+        if cfg.bytesize > 8:
+            raise ValueError(f"the protocol uses {cfg.bytesize} data bits, but a PC serial port has at most 8")
         parity = {
             "none": serial.PARITY_NONE,
             "even": serial.PARITY_EVEN,
@@ -416,10 +428,29 @@ class HardwareSerialTransport(AsyncTransport):
 
     async def open(self) -> None:
         """Open physical serial port connection."""
-        self._serial = await asyncio.to_thread(
-            serial.serial_for_url, self.port, baudrate=self.baudrate, timeout=self.timeout, **self._serial_kwargs()
+        self._serial = await asyncio.to_thread(self._open_port)
+        summary = self.serial_config.summary if self.serial_config else "8N1"
+        logger.info(f"Connected hardware serial port: {self.port} at {self.baudrate} bps, {summary}")
+
+    @property
+    def _rts_is_automatic(self) -> bool:
+        """True when flow control or the RS-485 driver switch uses RTS, so nothing else may set it."""
+        cfg = self.serial_config
+        return cfg is not None and (cfg.rs485_rts_mode or cfg.flow_control == "hardware")
+
+    def _open_port(self) -> serial.Serial:
+        port: serial.Serial = serial.serial_for_url(
+            self.port, baudrate=self.baudrate, timeout=self.timeout, write_timeout=_WRITE_STALL_S, do_not_open=True, **self._serial_kwargs()
         )
-        logger.info(f"Connected hardware serial port: {self.port} at {self.baudrate} bps")
+        # Set before opening: a pulse on these lines resets many boards.
+        port.dtr = self.dtr
+        if self.serial_config is not None and self.serial_config.rs485_rts_mode:
+            port.rts = False
+        elif not self._rts_is_automatic:
+            port.rts = self.rts
+        if not port.is_open:
+            port.open()
+        return port
 
     async def close(self) -> None:
         """Close physical serial port connection."""
@@ -433,9 +464,45 @@ class HardwareSerialTransport(AsyncTransport):
 
     def _write_and_flush(self, data: bytes) -> int:
         assert self._serial is not None
-        written = self._serial.write(data)
-        self._serial.flush()
+        port, cfg = self._serial, self.serial_config
+        line_s = len(data) * self.char_ms / 1000.0
+        # Changing a timeout reconfigures the port, so use steps instead of an exact value.
+        limit = _WRITE_STALL_S * math.ceil(line_s / _WRITE_STALL_S + 1)
+        if port.write_timeout != limit:
+            port.write_timeout = limit
+        rs485 = cfg is not None and cfg.rs485_rts_mode
+        turnaround_s = cfg.rs485_turnaround_ms / 1000.0 if cfg is not None else 0.0
+        if rs485:
+            port.rts = True
+            time.sleep(turnaround_s)
+        start = time.monotonic()
+        try:
+            written = port.write(data)
+            self._wait_until_sent(port, start + limit)
+            if rs485:
+                # The driver can report an empty buffer while the last characters are still on the line.
+                time.sleep(max(0.0, start + line_s - time.monotonic()) + turnaround_s)
+        except serial.SerialTimeoutException as exc:
+            port.reset_output_buffer()
+            reason = {
+                "hardware": ": its CTS line is off (RTS/CTS flow control)",
+                "software": ": it sent XOFF (XON/XOFF flow control)",
+            }.get(cfg.flow_control if cfg is not None else "", "")
+            raise serial.SerialTimeoutException(f"the device did not accept the data within {limit:g} s{reason}") from exc
+        finally:
+            if rs485:
+                port.rts = False
         return written or 0
+
+    def _wait_until_sent(self, port: serial.Serial, deadline: float) -> None:
+        """Wait for the output buffer to empty. ``flush`` has no time limit, so a real port with flow control does not use it."""
+        if "://" in self.port or self.serial_config is None or self.serial_config.flow_control == "none":
+            port.flush()
+            return
+        while getattr(port, "out_waiting", 0):
+            if time.monotonic() >= deadline:
+                raise serial.SerialTimeoutException("Write timeout")
+            time.sleep(0.002)
 
     async def write(self, data: bytes) -> int:
         if not self.is_open or not self._serial:
@@ -446,7 +513,8 @@ class HardwareSerialTransport(AsyncTransport):
         serial_port = self._serial
         if serial_port is None or not serial_port.is_open:
             return b""
-        serial_port.timeout = seconds
+        if serial_port.timeout != seconds:  # setting it reconfigures the port, even to the same value
+            serial_port.timeout = seconds
         return serial_port.read(size)
 
     async def read(self, size: int = 1, timeout_ms: Optional[int] = 1000) -> bytes:
@@ -495,6 +563,8 @@ class HardwareSerialTransport(AsyncTransport):
         pin_key = _pin_key(pin)
         if pin_key == "dtr":
             self._serial.dtr = state
+        elif self._rts_is_automatic:
+            logger.warning("RTS not changed: the serial settings of the protocol use it for flow control or RS-485")
         else:
             self._serial.rts = state
 

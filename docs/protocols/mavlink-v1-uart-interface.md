@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: MAVLink v1
 
 **Version**: `1.0`  
-**Physical Layer**: `115200 bps, 8N1.0`  
+**Physical Layer**: `115200 bps, 8N1`  
 **Framing**: `binary`  
 **Integrity Algorithm**: `custom`  
 
@@ -175,7 +175,7 @@ servers:
   serial_link:
     url: serial://tty/115200
     protocol: serial
-    description: Physical UART Transport (115200 bps, 8N1.0)
+    description: Physical UART Transport (115200 bps, 8N1)
     bindings:
       serial:
         baudRate: 115200

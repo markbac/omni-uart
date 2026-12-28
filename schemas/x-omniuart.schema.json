@@ -1183,26 +1183,46 @@
         },
         "bytesize": {
           "default": 8,
+          "maximum": 9,
+          "minimum": 5,
           "title": "Bytesize",
           "type": "integer"
         },
         "parity": {
           "default": "none",
+          "enum": [
+            "none",
+            "even",
+            "odd",
+            "mark",
+            "space"
+          ],
           "title": "Parity",
           "type": "string"
         },
         "stopbits": {
           "default": 1,
+          "enum": [
+            1,
+            1.5,
+            2
+          ],
           "title": "Stopbits",
           "type": "number"
         },
         "flow_control": {
           "default": "none",
+          "enum": [
+            "none",
+            "hardware",
+            "software"
+          ],
           "title": "Flow Control",
           "type": "string"
         },
         "timeout_ms": {
           "default": 1000,
+          "exclusiveMinimum": 0,
           "title": "Timeout Ms",
           "type": "integer"
         },
@@ -1213,6 +1233,7 @@
         },
         "rs485_turnaround_ms": {
           "default": 0.0,
+          "minimum": 0,
           "title": "Rs485 Turnaround Ms",
           "type": "number"
         },

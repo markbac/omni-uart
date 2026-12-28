@@ -153,6 +153,8 @@ omniuart ui --mode desktop
 
 *CONNECT* opens the port with the byte size, parity, stop bits and flow control of the selected protocol. The baud rate in the toolbar starts at the protocol's rate, and you can choose another. The settings in use, such as `9600 8E1`, are shown next to the button.
 
+`POST /api/serial/connect` works the same way: without `baudrate` it uses the rate of the `protocol`, and an unknown protocol is an error.
+
 An open port keeps its settings when you select another protocol. If that protocol needs other settings, the page shows both. Disconnect and connect again to use the new ones.
 
 ## 9. Device Console (`dashboard`)

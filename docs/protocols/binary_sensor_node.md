@@ -2,7 +2,7 @@
 
 **Version**: `1.1.0+hw.revB.fw.2.0.1`  
 **Author**: IoT Engineering Team  
-**Physical Layer**: `115200 bps, 8N1.0`  
+**Physical Layer**: `115200 bps, 8N1`  
 **Framing**: `binary`  
 **Integrity Algorithm**: `crc16_modbus`  
 
@@ -76,7 +76,7 @@ servers:
   serial_link:
     url: serial://tty/115200
     protocol: serial
-    description: Physical UART Transport (115200 bps, 8N1.0)
+    description: Physical UART Transport (115200 bps, 8N1)
     bindings:
       serial:
         baudRate: 115200

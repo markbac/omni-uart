@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: DMX512
 
 **Version**: `USITT DMX512-A`  
-**Physical Layer**: `250000 bps, 8N2.0`  
+**Physical Layer**: `250000 bps, 8N2`  
 **Framing**: `binary`  
 **Integrity Algorithm**: `none`  
 
@@ -35,7 +35,7 @@ servers:
   serial_link:
     url: serial://tty/250000
     protocol: serial
-    description: Physical UART Transport (250000 bps, 8N2.0)
+    description: Physical UART Transport (250000 bps, 8N2)
     bindings:
       serial:
         baudRate: 250000

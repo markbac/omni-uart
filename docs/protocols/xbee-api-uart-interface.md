@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: XBee API Mode
 
 **Version**: `S2C Zigbee firmware`  
-**Physical Layer**: `115200 bps, 8N1.0`  
+**Physical Layer**: `115200 bps, 8N1 RTS/CTS`  
 **Framing**: `binary`  
 **Integrity Algorithm**: `sum8`  
 
@@ -80,7 +80,7 @@ servers:
   serial_link:
     url: serial://tty/115200
     protocol: serial
-    description: Physical UART Transport (115200 bps, 8N1.0)
+    description: Physical UART Transport (115200 bps, 8N1 RTS/CTS)
     bindings:
       serial:
         baudRate: 115200

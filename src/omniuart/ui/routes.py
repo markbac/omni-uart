@@ -127,19 +127,17 @@ async def connect_serial(req: SerialConnectRequest) -> Dict[str, Any]:
     if req.protocol:
         try:
             chosen = catalog.get_protocol(req.protocol)
-            serial_config = chosen.serial_config if chosen is not None else None
-        except ValueError:
-            pass  # reported below for the virtual device; a real port opens with the default settings
-    if req.port == VIRTUAL_PORT:
-        try:
-            known = bool(req.protocol) and catalog.get_protocol(req.protocol or "") is not None
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
-        if not known:
-            raise HTTPException(status_code=422, detail="The virtual device needs a valid 'protocol' to simulate.")
+        if chosen is None:  # never open a port with other settings than the ones asked for
+            raise HTTPException(status_code=422, detail=f"Protocol '{req.protocol}' not found, so its serial settings are not known.")
+        serial_config = chosen.serial_config
+    elif req.port == VIRTUAL_PORT:
+        raise HTTPException(status_code=422, detail="The virtual device needs a valid 'protocol' to simulate.")
+    baudrate = req.baudrate or (serial_config.baudrate if serial_config else 115200)
     consoles.connection_lost()  # values read over the previous link are no longer current
     try:
-        await connection.connect(req.port, req.baudrate, req.rts, req.dtr, req.read_only, serial_config, req.protocol if serial_config else None)
+        await connection.connect(req.port, baudrate, req.rts, req.dtr, req.read_only, serial_config, req.protocol)
     except Exception as exc:  # noqa: BLE001 - port missing, busy or not permitted
         raise HTTPException(status_code=400, detail=f"Cannot open port '{req.port}': {exc}") from exc
     return {"status": "success", "connection": connection.state()}

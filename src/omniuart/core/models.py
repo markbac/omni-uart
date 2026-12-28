@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Union
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
 from omniuart.core.limits import get_limits
 from omniuart.core.crc import TRANSFORMS, CrcAlgorithm, CrcModel, resolve_algorithm
@@ -319,13 +319,14 @@ class SerialConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     baudrate: int
-    bytesize: int = 8
-    parity: str = "none"
-    stopbits: float = 1
-    flow_control: str = "none"
-    timeout_ms: int = 1000
-    rs485_rts_mode: bool = False
-    rs485_turnaround_ms: float = 0.0
+    # 9 data bits (multidrop buses) can be described, but no PC serial port can be opened with them.
+    bytesize: int = Field(default=8, ge=5, le=9)
+    parity: str = Field(default="none", json_schema_extra={"enum": ["none", "even", "odd", "mark", "space"]})
+    stopbits: float = Field(default=1, json_schema_extra={"enum": [1, 1.5, 2]})
+    flow_control: str = Field(default="none", json_schema_extra={"enum": ["none", "hardware", "software"]})
+    timeout_ms: int = Field(default=1000, gt=0)  # for each response that does not set its own
+    rs485_rts_mode: bool = False  # RTS on while sending, off while receiving
+    rs485_turnaround_ms: float = Field(default=0.0, ge=0)  # wait after RTS on, and before RTS off
     pulse_pins: List[Dict[str, Any]] = Field(default_factory=list)
 
     @field_validator("baudrate")
@@ -336,6 +337,39 @@ class SerialConfig(BaseModel):
         if v not in STANDARD_BAUDRATES:
             logger.warning("Non-standard baud rate %d: check that the hardware supports it", v)
         return v
+
+    @field_validator("parity", "flow_control", mode="before")
+    @classmethod
+    def _known_name(cls, v: Any, info: ValidationInfo) -> str:
+        allowed = {"parity": ("none", "even", "odd", "mark", "space"), "flow_control": ("none", "hardware", "software")}[str(info.field_name)]
+        name = str(v).strip().lower()
+        if name not in allowed:
+            raise ValueError(f"{info.field_name} {v!r} is not one of: {', '.join(allowed)}")
+        return name
+
+    @field_validator("stopbits")
+    @classmethod
+    def _known_stopbits(cls, v: float) -> float:
+        if v not in (1, 1.5, 2):
+            raise ValueError(f"stopbits {v:g} is not one of: 1, 1.5, 2")
+        return v
+
+    @model_validator(mode="after")
+    def _one_use_of_rts(self) -> "SerialConfig":
+        if self.rs485_rts_mode and self.flow_control == "hardware":
+            raise ValueError("rs485_rts_mode and hardware flow control both need the RTS line: use one of them")
+        return self
+
+    @property
+    def summary(self) -> str:
+        """The settings in the usual short form without the rate, such as ``8E1`` or ``8N1 RTS/CTS``."""
+        extra = {"hardware": " RTS/CTS", "software": " XON/XOFF"}.get(self.flow_control, "")
+        return f"{self.bytesize}{self.parity[0].upper()}{self.stopbits:g}{extra}{' RS-485' if self.rs485_rts_mode else ''}"
+
+    def char_ms(self, baudrate: Optional[int] = None) -> float:
+        """The time one character takes on the line, at ``baudrate`` if given."""
+        bits = 1 + self.bytesize + (self.parity != "none") + self.stopbits
+        return bits * 1000.0 / (baudrate or self.baudrate)
 
 
 MULTIPART_ROLES = (
@@ -538,6 +572,18 @@ class ProtocolSpec(BaseModel):
     multipart: List[MultipartSpec] = Field(default_factory=list)
     # Files and logs moved with repeated ordinary commands (offset-addressed blocks, or consecutive parts).
     block_transfers: List[BlockTransferSpec] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _apply_serial_config(self) -> "ProtocolSpec":
+        if "timeout_ms" in self.serial_config.model_fields_set:
+            for cmd in self.commands:
+                if cmd.response is not None and "timeout_ms" not in cmd.response.model_fields_set:
+                    cmd.response.timeout_ms = self.serial_config.timeout_ms
+        if self.serial_config.flow_control == "software" and self.framing.type is FramingType.BINARY:
+            logger.warning(
+                "'%s' uses XON/XOFF flow control with binary frames: the port removes the bytes 0x11 and 0x13", self.metadata.name
+            )
+        return self
 
     @model_validator(mode="after")
     def _check_block_transfers(self) -> "ProtocolSpec":

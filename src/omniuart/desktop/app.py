@@ -178,6 +178,8 @@ class OmniUARTDesktopApp(tk.Tk):
             bytesize=config["databits"],
             parity=str(config["parity"]).lower(),
             stopbits=config["stopbits"],
+            flow_control=config.get("flow_control", "none"),
+            **config.get("rs485", {}),
         )
 
     def _on_connection_change(self, config: Dict[str, Any]) -> None:

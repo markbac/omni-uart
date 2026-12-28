@@ -23,6 +23,8 @@ from omniuart.core.codec import build_frame_payload  # noqa: F401  (re-exported 
 from omniuart.core.models import CommandSpec, ProtocolSpec
 from omniuart.core.transport import list_available_ports
 
+FLOW_NAMES = {"None": "none", "RTS/CTS": "hardware", "XON/XOFF": "software"}
+
 
 class ConnectionToolbar(ttk.Frame):
     """Header toolbar for physical serial connection configuration and status."""
@@ -41,67 +43,78 @@ class ConnectionToolbar(ttk.Frame):
         self.is_connected = False
 
         # Global Active Protocol selector
-        ttk.Label(self, text="Protocol:", font=("Segoe UI", 9, "bold")).pack(side=tk.LEFT, padx=(4, 2))
+        # Two rows, so that the Connect button stays inside the window: the link, then the line settings.
+        top, line = ttk.Frame(self), ttk.Frame(self)
+        top.pack(side=tk.TOP, fill=tk.X)
+        line.pack(side=tk.TOP, fill=tk.X, pady=(6, 0))
+
+        ttk.Label(top, text="Protocol:", font=("Segoe UI", 9, "bold")).pack(side=tk.LEFT, padx=(4, 2))
         self.proto_var = tk.StringVar(value="None")
-        self.proto_combo = ttk.Combobox(self, textvariable=self.proto_var, state="readonly", width=18)
+        self.proto_combo = ttk.Combobox(top, textvariable=self.proto_var, state="readonly", width=18)
         self.proto_combo.pack(side=tk.LEFT, padx=(0, 6))
         self.proto_combo.bind("<<ComboboxSelected>>", lambda e: self._on_proto_select())
         self._refresh_protocols()
 
         # Physical serial settings widgets
-        ttk.Label(self, text="Serial Port:", font=("Segoe UI", 9, "bold")).pack(side=tk.LEFT, padx=4)
+        ttk.Label(top, text="Serial Port:", font=("Segoe UI", 9, "bold")).pack(side=tk.LEFT, padx=4)
         self.port_var = tk.StringVar(value=VIRTUAL_PORT)
-        self.port_combo = ttk.Combobox(self, textvariable=self.port_var, values=[VIRTUAL_PORT], width=14)
+        self.port_combo = ttk.Combobox(top, textvariable=self.port_var, values=[VIRTUAL_PORT], width=14)
         self.port_combo.pack(side=tk.LEFT, padx=2)
 
-        self.refresh_btn = ttk.Button(self, text="🔄", width=3, command=self._refresh_ports)
+        self.refresh_btn = ttk.Button(top, text="🔄", width=3, command=self._refresh_ports)
         self.refresh_btn.pack(side=tk.LEFT, padx=(0, 4))
         self._refresh_ports()
 
-        ttk.Label(self, text="Baud Rate:", font=("Segoe UI", 9, "bold")).pack(side=tk.LEFT, padx=4)
+        ttk.Label(line, text="Baud Rate:", font=("Segoe UI", 9, "bold")).pack(side=tk.LEFT, padx=4)
         self.baud_var = tk.StringVar(value="115200")
         self.baud_combo = ttk.Combobox(
-            self,
+            line,
             textvariable=self.baud_var,
             values=["9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600"],
             width=10,
         )
         self.baud_combo.pack(side=tk.LEFT, padx=4)
 
-        ttk.Label(self, text="Data Bits:").pack(side=tk.LEFT, padx=4)
+        ttk.Label(line, text="Data Bits:").pack(side=tk.LEFT, padx=4)
         self.databits_var = tk.StringVar(value="8")
-        self.databits_combo = ttk.Combobox(self, textvariable=self.databits_var, values=["5", "6", "7", "8"], width=4)
+        self.databits_combo = ttk.Combobox(line, textvariable=self.databits_var, values=["5", "6", "7", "8"], width=4)
         self.databits_combo.pack(side=tk.LEFT, padx=4)
 
-        ttk.Label(self, text="Parity:").pack(side=tk.LEFT, padx=4)
+        ttk.Label(line, text="Parity:").pack(side=tk.LEFT, padx=4)
         self.parity_var = tk.StringVar(value="None")
         self.parity_combo = ttk.Combobox(
-            self, textvariable=self.parity_var, values=["None", "Even", "Odd", "Mark", "Space"], width=6
+            line, textvariable=self.parity_var, values=["None", "Even", "Odd", "Mark", "Space"], width=6
         )
         self.parity_combo.pack(side=tk.LEFT, padx=4)
 
-        ttk.Label(self, text="Stop Bits:").pack(side=tk.LEFT, padx=4)
+        ttk.Label(line, text="Stop Bits:").pack(side=tk.LEFT, padx=4)
         self.stopbits_var = tk.StringVar(value="1")
-        self.stopbits_combo = ttk.Combobox(self, textvariable=self.stopbits_var, values=["1", "1.5", "2"], width=4)
+        self.stopbits_combo = ttk.Combobox(line, textvariable=self.stopbits_var, values=["1", "1.5", "2"], width=4)
         self.stopbits_combo.pack(side=tk.LEFT, padx=4)
 
+        ttk.Label(line, text="Flow:").pack(side=tk.LEFT, padx=4)
+        self.flow_var = tk.StringVar(value="None")
+        self.flow_combo = ttk.Combobox(line, textvariable=self.flow_var, values=list(FLOW_NAMES), width=9, state="readonly")
+        self.flow_combo.pack(side=tk.LEFT, padx=4)
+        self.rs485: Dict[str, Any] = {}  # RS-485 settings of the selected protocol
+
         self.rts_var = tk.BooleanVar(value=True)
-        self.rts_check = ttk.Checkbutton(self, text="RTS", variable=self.rts_var)
+        self.rts_check = ttk.Checkbutton(line, text="RTS", variable=self.rts_var)
         self.rts_check.pack(side=tk.LEFT, padx=4)
 
         self.dtr_var = tk.BooleanVar(value=True)
-        self.dtr_check = ttk.Checkbutton(self, text="DTR", variable=self.dtr_var)
+        self.dtr_check = ttk.Checkbutton(line, text="DTR", variable=self.dtr_var)
         self.dtr_check.pack(side=tk.LEFT, padx=4)
 
         self.read_only_var = tk.BooleanVar(value=False)
-        self.read_only_check = ttk.Checkbutton(self, text="Read-only", variable=self.read_only_var)
+        self.read_only_check = ttk.Checkbutton(top, text="Read-only", variable=self.read_only_var)
         self.read_only_check.pack(side=tk.LEFT, padx=4)
 
-        self.connect_btn = ttk.Button(self, text="⚡ Connect", command=self._toggle_connection, width=12)
+        self.connect_btn = ttk.Button(top, text="⚡ Connect", command=self._toggle_connection, width=12)
         self.connect_btn.pack(side=tk.LEFT, padx=10)
 
         self.status_label = ttk.Label(
-            self, text="● Disconnected", font=("Segoe UI", 9, "bold"), foreground="#dc2626"
+            top, text="● Disconnected", font=("Segoe UI", 9, "bold"), foreground="#dc2626"
         )
         self.status_label.pack(side=tk.LEFT, padx=10)
 
@@ -117,6 +130,7 @@ class ConnectionToolbar(ttk.Frame):
     def _on_proto_select(self) -> None:
         """Auto-configure physical serial connection parameters when active protocol changes."""
         selected_name = self.proto_var.get()
+        self.rs485 = {}
         if self.catalog and selected_name != "None":
             summary = self.catalog.catalog_summary()
             for p in summary.get("protocols", []):
@@ -129,7 +143,9 @@ class ConnectionToolbar(ttk.Frame):
                         parity_str = str(sc.parity).capitalize()
                         if parity_str in ["None", "Even", "Odd", "Mark", "Space"]:
                             self.parity_var.set(parity_str)
-                        self.stopbits_var.set(str(sc.stopbits))
+                        self.stopbits_var.set(f"{sc.stopbits:g}")
+                        self.flow_var.set(next(k for k, v in FLOW_NAMES.items() if v == sc.flow_control))
+                        self.rs485 = {"rs485_rts_mode": sc.rs485_rts_mode, "rs485_turnaround_ms": sc.rs485_turnaround_ms}
                     break
         if self.on_protocol_change:
             self.on_protocol_change(selected_name)
@@ -159,6 +175,8 @@ class ConnectionToolbar(ttk.Frame):
                     "databits": int(self.databits_var.get()),
                     "parity": self.parity_var.get(),
                     "stopbits": float(self.stopbits_var.get()),
+                    "flow_control": FLOW_NAMES[self.flow_var.get()],
+                    "rs485": self.rs485,
                     "rts": self.rts_var.get(),
                     "dtr": self.dtr_var.get(),
                     "read_only": self.read_only_var.get(),

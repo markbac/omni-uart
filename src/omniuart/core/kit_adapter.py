@@ -313,22 +313,27 @@ def parse_kit_protocol(data: Dict[str, Any], source_name: Optional[str] = None) 
 
     # Extract serial physical layer config
     phys = data.get("physicalLayer", {})
-    baudrate = _parse_baud(phys.get("baudRate", 115200), source_name)
+    rates = phys.get("baudRate", phys.get("defaultBaudRate", 115200))
+    if isinstance(rates, list):  # every rate the interface supports; the default says which one is in use
+        rates = phys.get("defaultBaudRate", rates)
+    baudrate = _parse_baud(rates, source_name)
 
     bytesize = phys.get("dataBits", 8)
-    parity_val = str(phys.get("parity", "none")).lower()
-    parity = parity_val if parity_val in ("none", "even", "odd", "mark", "space") else "none"
     stopbits = float(phys.get("stopBits", 1))
 
     flow_ctrl = phys.get("flowControl", phys.get("hardwareFlowControl", "none"))
-    flow_str = "hardware" if flow_ctrl in (True, "rts-cts") else "none"
+    if isinstance(flow_ctrl, bool):
+        flow_ctrl = "rts-cts" if flow_ctrl else "none"
+    # An unknown name is passed on, so that the model refuses it instead of opening the port without flow control.
+    flow_str = {"rts-cts": "hardware", "xon-xoff": "software"}.get(str(flow_ctrl).lower(), str(flow_ctrl))
 
     serial_config = SerialConfig(
         baudrate=baudrate,
         bytesize=bytesize,
-        parity=parity,
+        parity=phys.get("parity", "none"),
         stopbits=stopbits,
         flow_control=flow_str,
+        rs485_rts_mode=phys.get("transmitEnableControl") == "rts-toggle",
     )
 
     # Extract framing config

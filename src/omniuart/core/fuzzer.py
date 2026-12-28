@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import random
 import re
 from itertools import zip_longest
@@ -284,13 +285,14 @@ class ProtocolFuzzer:
         loop = asyncio.get_running_loop()
         await transport.write(request)
         deadline = loop.time() + timeout_ms / 1000.0
+        gap_ms = max(_QUIET_GAP_MS, math.ceil(4 * transport.char_ms))
         data = rest = b""
         answered = False
         while True:
             left_ms = int((deadline - loop.time()) * 1000)
             if left_ms <= 0 and data and (not rest or left_ms < -_LONGEST_REPLY_MS):
                 break
-            chunk = await transport.read(size=1, timeout_ms=_QUIET_GAP_MS if answered or left_ms <= 0 else left_ms)
+            chunk = await transport.read(size=1, timeout_ms=gap_ms if answered or left_ms <= 0 else left_ms)
             if not chunk:
                 break
             data += chunk

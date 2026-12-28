@@ -353,7 +353,7 @@ _PAGE = """<!DOCTYPE html>
 
     function serialText(baud, s) {
       const flow = {hardware: " RTS/CTS", software: " XON/XOFF"}[s.flow_control.toLowerCase()] || "";
-      return `${baud} ${s.bytesize}${s.parity[0].toUpperCase()}${s.stopbits}${flow}`;
+      return `${baud} ${s.bytesize}${s.parity[0].toUpperCase()}${s.stopbits}${flow}${s.rs485_rts_mode ? " RS-485" : ""}`;
     }
 
     // An open link keeps its settings when another protocol is selected, so say when that protocol needs others.

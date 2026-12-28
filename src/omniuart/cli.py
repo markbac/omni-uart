@@ -24,6 +24,13 @@ if hasattr(sys.stdout, "reconfigure"):
         pass
 
 
+def _baud_rate(text: str) -> int:
+    rate = int(text)
+    if rate <= 0:
+        raise argparse.ArgumentTypeError(f"{text} is not a positive number")
+    return rate
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build command line argument parser."""
     parser = argparse.ArgumentParser(
@@ -49,7 +56,7 @@ def build_parser() -> argparse.ArgumentParser:
     send_parser.add_argument("command", help="Command name or ID")
     send_parser.add_argument("--params", "-p", "--param", nargs="*", help="Key=value parameters (e.g. channel=1 speed=50)")
     send_parser.add_argument("--port", "-P", help="Serial port to transmit on (e.g. COM3, /dev/ttyUSB0, or a PySerial URL such as loop://)")
-    send_parser.add_argument("--baudrate", "-b", type=int, help="Baud rate override (default: from the protocol)")
+    send_parser.add_argument("--baudrate", "-b", type=_baud_rate, help="Baud rate override (default: from the protocol)")
     send_parser.add_argument("--virtual", action="store_true", help="Transmit to the built-in simulated device instead of a serial port")
     send_parser.add_argument("--timeout", type=int, help="Response timeout in milliseconds (default: from the protocol)")
     send_parser.add_argument("--dry-run", action="store_true", help="Only build and print the frame; transmit nothing")
@@ -62,7 +69,7 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser = subparsers.add_parser("run", help="Execute an automated sequence test script")
     run_parser.add_argument("script", help="Script name, filename or path (e.g. ubx-baud-switch-sequence.json)")
     run_parser.add_argument("--port", "-P", help="Serial port to run against (e.g. COM3, /dev/ttyUSB0, or a PySerial URL such as loop://)")
-    run_parser.add_argument("--baudrate", "-b", type=int, help="Baud rate override (default: from the protocol)")
+    run_parser.add_argument("--baudrate", "-b", type=_baud_rate, help="Baud rate override (default: from the protocol)")
     run_parser.add_argument("--virtual", action="store_true", help="Run against the built-in simulated device instead of a serial port")
     run_parser.add_argument("--protocol", help="Protocol name or file to use instead of the one named in the script")
     run_parser.add_argument("--read-only", action="store_true", help="Refuse any step whose command is not marked safety: read_only")
@@ -92,7 +99,7 @@ def build_parser() -> argparse.ArgumentParser:
     fuzz_parser.add_argument("--vectors", "-n", type=int, default=20, help="Number of fuzz test vectors to run")
     fuzz_parser.add_argument("--seed", type=int, default=None, help="Seed for reproducible random mutations (printed in the summary)")
     fuzz_parser.add_argument("--port", "-P", help="Serial port to target (e.g. COM3, /dev/ttyUSB0, loop://)")
-    fuzz_parser.add_argument("--baudrate", "-b", type=int, help="Baud rate override (default: from the protocol)")
+    fuzz_parser.add_argument("--baudrate", "-b", type=_baud_rate, help="Baud rate override (default: from the protocol)")
     fuzz_parser.add_argument("--virtual", action="store_true", help="Target virtual simulator instead of physical serial port")
     fuzz_parser.add_argument("--read-only", action="store_true", help="Only fuzz read_only commands")
     fuzz_parser.add_argument("--yes", "-y", action="store_true", help="Confirm sending destructive commands to real hardware")
@@ -103,7 +110,7 @@ def build_parser() -> argparse.ArgumentParser:
     replay_parser.add_argument("--speed", type=float, default=1.0, help="Playback speed multiplier (0 = max speed, default: 1.0)")
     replay_parser.add_argument("--port", "-P", help="Serial port to target (e.g. COM3, /dev/ttyUSB0, loop://)")
     replay_parser.add_argument("--protocol", help="Protocol name or file whose serial settings (baud rate, byte size, parity, stop bits, flow control) to use on the port")
-    replay_parser.add_argument("--baudrate", "-b", type=int, help="Baud rate override (default: from --protocol, else 115200)")
+    replay_parser.add_argument("--baudrate", "-b", type=_baud_rate, help="Baud rate override (default: from --protocol, else 115200)")
     replay_parser.add_argument("--virtual", action="store_true", help="Target VirtualTransport instead of physical serial port")
 
     # 10. ui (Interactive Dynamic UI Launcher)
@@ -145,7 +152,7 @@ def build_parser() -> argparse.ArgumentParser:
     monitor_parser = subparsers.add_parser("monitor", help="Live monitor and decode UART packet stream")
     monitor_parser.add_argument("protocol", help="Protocol definition file or catalog name")
     monitor_parser.add_argument("--port", "-P", help="Serial port to monitor")
-    monitor_parser.add_argument("--baudrate", "-b", type=int, help="Baud rate (default: from protocol)")
+    monitor_parser.add_argument("--baudrate", "-b", type=_baud_rate, help="Baud rate (default: from protocol)")
     monitor_parser.add_argument("--virtual", action="store_true", help="Monitor virtual transport")
     monitor_parser.add_argument("--duration", type=float, default=None, help="Monitoring duration in seconds (default: indefinite)")
     monitor_parser.add_argument("--jsonl", help="Path to write captured packets as JSON Lines")
@@ -166,7 +173,7 @@ def build_parser() -> argparse.ArgumentParser:
     hil_parser = subparsers.add_parser("hil", help="Run Hardware-In-The-Loop test suite against target")
     hil_parser.add_argument("script", help="Test script file or catalog name")
     hil_parser.add_argument("--port", "-P", help="Serial port to target")
-    hil_parser.add_argument("--baudrate", "-b", type=int, help="Baud rate override")
+    hil_parser.add_argument("--baudrate", "-b", type=_baud_rate, help="Baud rate override")
     hil_parser.add_argument("--virtual", action="store_true", help="Use virtual simulator target")
     hil_parser.add_argument("--pulse-reset", action="store_true", help="Opt-in power/reset pulse")
     hil_parser.add_argument("--artifacts", help="Directory to export PCAPNG and session logs")
@@ -203,7 +210,7 @@ def format_protocol_help(spec: ProtocolSpec) -> str:
     if meta.description:
         lines.append(f" Description : {meta.description}")
     lines.append(f" Baudrate    : {spec.serial_config.baudrate} bps")
-    lines.append(f" Framing     : {spec.serial_config.bytesize}N{spec.serial_config.stopbits} ({spec.framing.type.value})")
+    lines.append(f" Framing     : {spec.serial_config.summary} ({spec.framing.type.value})")
     if spec.framing.integrity:
         lines.append(f" Integrity   : {spec.framing.integrity.algorithm}")
     lines.append("-" * 70)

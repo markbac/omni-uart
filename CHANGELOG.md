@@ -47,6 +47,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Serial settings: the web UI shows the byte size, parity, stop bits and flow control of the open port, and warns when the selected protocol needs others. The connection state in the API includes them. `replay --protocol` opens the port with the settings of that protocol (#360).
+- Kit protocols: `defaultBaudRate` is used instead of the first rate in the list, so M-Bus opens at 2400 baud instead of 300. `xon-xoff` flow control and `rts-toggle` transmit control are no longer dropped.
+- Serial settings: an unknown parity, stop bits or flow control value is an error when the protocol loads. Before, a wrong flow control name meant no flow control.
+- `rs485_rts_mode` and `rs485_turnaround_ms` now work on real ports, and `serial_config.timeout_ms` is the default response timeout.
+- A device that refuses data (CTS off or XOFF) ends the write with an error, instead of blocking the connection for ever.
+- RTS and DTR are set before a port opens, so a line that must stay off no longer pulses and resets the board.
+- Text replies at 300 baud are read whole.
+- `POST /api/serial/connect` without `baudrate` uses the rate of the protocol, and an unknown protocol is refused.
+- The desktop app uses the flow control and RS-485 settings of the protocol, and its *Connect* button stays inside the window.
+- Generated documents and `help` show the real parity: `8E1` was shown as `8N1.0`.
 - Fuzzer: a text reply that matches a declared `error_patterns` entry is a refusal, telemetry is no longer taken as an answer, and a refused valid request has its own outcome, `REFUSED`. A mutated request counts as invalid only if it breaks the protocol, and the simulated device now rejects invalid lines in text protocols (#359).
 - Web UI: the Comms Streamer and the Telemetry Plotter stopped without a message after an upload, because a packet that was sent as raw bytes could not be put in the live stream. Recorded frames now hold sent bytes as hexadecimal text, like received ones.
 - The web UI shows text from a protocol file (command names, descriptions, ids, tags, parameter names, units, options and defaults) as plain text. Markup or quotes in these fields could run as script in the page, and a tag or command name with a quote broke tag filtering and sending.

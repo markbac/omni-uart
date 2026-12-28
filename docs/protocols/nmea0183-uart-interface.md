@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: NMEA 0183
 
 **Version**: `4.11`  
-**Physical Layer**: `4800 bps, 8N1.0`  
+**Physical Layer**: `4800 bps, 8N1`  
 **Framing**: `delimited`  
 **Integrity Algorithm**: `xor`  
 
@@ -43,7 +43,7 @@ servers:
   serial_link:
     url: serial://tty/4800
     protocol: serial
-    description: Physical UART Transport (4800 bps, 8N1.0)
+    description: Physical UART Transport (4800 bps, 8N1)
     bindings:
       serial:
         baudRate: 4800

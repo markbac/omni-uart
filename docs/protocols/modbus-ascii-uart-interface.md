@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: Modbus ASCII
 
 **Version**: `1.0`  
-**Physical Layer**: `115200 bps, 7N1.0`  
+**Physical Layer**: `115200 bps, 7E1`  
 **Framing**: `delimited`  
 **Integrity Algorithm**: `sum8`  
 
@@ -35,7 +35,7 @@ servers:
   serial_link:
     url: serial://tty/115200
     protocol: serial
-    description: Physical UART Transport (115200 bps, 7N1.0)
+    description: Physical UART Transport (115200 bps, 7E1)
     bindings:
       serial:
         baudRate: 115200

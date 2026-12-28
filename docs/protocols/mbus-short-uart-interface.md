@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: M-Bus (EN 13757-2/3), short frame
 
 **Version**: `EN 13757-2`  
-**Physical Layer**: `300 bps, 8N1.0`  
+**Physical Layer**: `2400 bps, 8E1`  
 **Framing**: `delimited`  
 **Integrity Algorithm**: `sum8`  
 
@@ -33,12 +33,12 @@ info:
     (300/600/1200/2400/4800/9600).
 servers:
   serial_link:
-    url: serial://tty/300
+    url: serial://tty/2400
     protocol: serial
-    description: Physical UART Transport (300 bps, 8N1.0)
+    description: Physical UART Transport (2400 bps, 8E1)
     bindings:
       serial:
-        baudRate: 300
+        baudRate: 2400
         dataBits: 8
         parity: even
         stopBits: 1.0

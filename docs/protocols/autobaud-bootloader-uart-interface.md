@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: Generic MCU serial bootloader (illustrative, sync-byte auto-baud)
 
 **Version**: `illustrative`  
-**Physical Layer**: `115200 bps, 8N1.0`  
+**Physical Layer**: `115200 bps, 8E1`  
 **Framing**: `binary`  
 **Integrity Algorithm**: `sum8`  
 
@@ -68,7 +68,7 @@ servers:
   serial_link:
     url: serial://tty/115200
     protocol: serial
-    description: Physical UART Transport (115200 bps, 8N1.0)
+    description: Physical UART Transport (115200 bps, 8E1)
     bindings:
       serial:
         baudRate: 115200

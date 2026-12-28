@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: Serial console (VT100-style CLI), software flow control
 
 **Version**: `illustrative`  
-**Physical Layer**: `9600 bps, 8N1.0`  
+**Physical Layer**: `9600 bps, 8N1 XON/XOFF`  
 **Framing**: `delimited`  
 **Integrity Algorithm**: `none`  
 
@@ -42,7 +42,7 @@ servers:
   serial_link:
     url: serial://tty/9600
     protocol: serial
-    description: Physical UART Transport (9600 bps, 8N1.0)
+    description: Physical UART Transport (9600 bps, 8N1 XON/XOFF)
     bindings:
       serial:
         baudRate: 9600

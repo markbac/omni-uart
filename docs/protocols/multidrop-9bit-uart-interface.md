@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: 9-bit UART multidrop addressing
 
 **Version**: `generic (common 8051/PIC UART mode)`  
-**Physical Layer**: `9600 bps, 9N1.0`  
+**Physical Layer**: `9600 bps, 9N1 RS-485`  
 **Framing**: `binary`  
 **Integrity Algorithm**: `sum8`  
 
@@ -37,7 +37,7 @@ servers:
   serial_link:
     url: serial://tty/9600
     protocol: serial
-    description: Physical UART Transport (9600 bps, 9N1.0)
+    description: Physical UART Transport (9600 bps, 9N1 RS-485)
     bindings:
       serial:
         baudRate: 9600

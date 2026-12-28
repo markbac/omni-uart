@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: PPPoS (PPP over Serial, e.g. to a GSM/cellular modem)
 
 **Version**: `RFC 1662, over a serial modem link`  
-**Physical Layer**: `115200 bps, 8N1.0`  
+**Physical Layer**: `115200 bps, 8N1 RTS/CTS`  
 **Framing**: `delimited`  
 **Integrity Algorithm**: `crc16_ccitt_false`  
 
@@ -36,7 +36,7 @@ servers:
   serial_link:
     url: serial://tty/115200
     protocol: serial
-    description: Physical UART Transport (115200 bps, 8N1.0)
+    description: Physical UART Transport (115200 bps, 8N1 RTS/CTS)
     bindings:
       serial:
         baudRate: 115200

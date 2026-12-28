@@ -23,7 +23,7 @@ def generate_markdown_docs(spec: ProtocolSpec, safe_stem: Optional[str] = None) 
     lines.append(f"**Version**: `{meta.version}`  ")
     if meta.author:
         lines.append(f"**Author**: {meta.author}  ")
-    lines.append(f"**Physical Layer**: `{spec.serial_config.baudrate} bps, {spec.serial_config.bytesize}N{spec.serial_config.stopbits}`  ")
+    lines.append(f"**Physical Layer**: `{spec.serial_config.baudrate} bps, {spec.serial_config.summary}`  ")
     lines.append(f"**Framing**: `{spec.framing.type.value}`  ")
     if spec.framing.integrity:
         lines.append(f"**Integrity Algorithm**: `{spec.framing.integrity.algorithm}`  ")

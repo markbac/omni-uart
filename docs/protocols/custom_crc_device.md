@@ -2,7 +2,7 @@
 
 **Version**: `1.0.0+hw.v2.sha29b1`  
 **Author**: Firmware R&D  
-**Physical Layer**: `230400 bps, 8N1.0`  
+**Physical Layer**: `230400 bps, 8N1`  
 **Framing**: `binary`  
 **Integrity Algorithm**: `custom`  
 
@@ -40,7 +40,7 @@ servers:
   serial_link:
     url: serial://tty/230400
     protocol: serial
-    description: Physical UART Transport (230400 bps, 8N1.0)
+    description: Physical UART Transport (230400 bps, 8N1)
     bindings:
       serial:
         baudRate: 230400

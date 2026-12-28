@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: SAE J1708
 
 **Version**: `J1708`  
-**Physical Layer**: `9600 bps, 8N1.0`  
+**Physical Layer**: `9600 bps, 8N1`  
 **Framing**: `delimited`  
 **Integrity Algorithm**: `sum8`  
 
@@ -35,7 +35,7 @@ servers:
   serial_link:
     url: serial://tty/9600
     protocol: serial
-    description: Physical UART Transport (9600 bps, 8N1.0)
+    description: Physical UART Transport (9600 bps, 8N1)
     bindings:
       serial:
         baudRate: 9600

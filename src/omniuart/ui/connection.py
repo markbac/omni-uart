@@ -63,6 +63,7 @@ class ConnectionManager:
             "parity": used.parity,
             "stopbits": used.stopbits,
             "flow_control": used.flow_control,
+            "rs485_rts_mode": used.rs485_rts_mode,
         }
 
     async def connect(
@@ -84,13 +85,8 @@ class ConnectionManager:
             if port == VIRTUAL_PORT:
                 self.virtual = True
             else:
-                transport = HardwareSerialTransport(port, baudrate=baudrate, serial_config=serial_config)
+                transport = HardwareSerialTransport(port, baudrate=baudrate, serial_config=serial_config, rts=rts, dtr=dtr)
                 await transport.open()  # raises if the port does not exist or cannot be opened
-                try:
-                    await transport.set_pin_state("rts", rts)
-                    await transport.set_pin_state("dtr", dtr)
-                except Exception:  # noqa: BLE001 - not every port or URL handler supports modem lines
-                    pass
                 self.transport = transport
             self.port, self.baudrate, self.rts, self.dtr, self.read_only = port, baudrate, rts, dtr, read_only
             self.serial_config, self.protocol = serial_config, protocol
