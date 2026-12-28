@@ -118,6 +118,22 @@ def test_fuzzing_service():
     assert exc.value.kind is ErrorKind.INVALID
 
 
+def test_fuzzing_a_port_opens_it_with_the_protocol_serial_settings(monkeypatch):
+    import serial
+
+    opened = {}
+    real_open = serial.serial_for_url
+
+    def spy(url, **kwargs):
+        opened.update(kwargs)
+        return real_open(url, **kwargs)
+
+    monkeypatch.setattr(serial, "serial_for_url", spy)
+    FuzzingService().run("modbus-rtu-uart-interface", vectors=1, port="loop://", confirmed=True)
+    assert opened["parity"] == serial.PARITY_EVEN
+    assert opened["stopbits"] == serial.STOPBITS_ONE and opened["bytesize"] == 8
+
+
 def test_generator_service():
     service = GeneratorService()
     assert "dataclass" in service.generate("python", "binary_sensor_node.yaml")

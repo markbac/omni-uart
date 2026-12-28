@@ -257,10 +257,14 @@ _PAGE = """<!DOCTYPE html>
 
     function appendCommsEvent(event) {
       const log = document.getElementById("commsLog");
-      const badge = event.direction === "tx" ? `<span class="badge-tx">TX</span>` : `<span class="badge-rx">RX</span>`;
+      const isTx = event.direction === "tx";
+      const badge = document.createElement("span");
+      badge.className = isTx ? "badge-tx" : "badge-rx";
+      badge.textContent = isTx ? "TX" : "RX";
       const timeStr = new Date(event.timestamp * 1000).toISOString().split("T")[1].slice(0, 12);
-      const line = `${timeStr} ${badge} [${event.command_name || 'raw'}] HEX: ${event.raw_hex} | DECODED: ${JSON.stringify(event.decoded_fields)}\\n`;
-      log.textContent = line + log.textContent;
+      const details = ` [${event.command_name || 'raw'}] HEX: ${event.raw_hex} | DECODED: ${JSON.stringify(event.decoded_fields)}\\n`;
+      // Device data is added as text nodes, never as HTML. Newest event first.
+      log.prepend(`${timeStr} `, badge, details);
     }
 
     function clearCommsLog() {
