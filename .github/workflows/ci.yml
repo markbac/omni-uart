@@ -236,7 +236,8 @@ jobs:
     timeout-minutes: 30
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # Same Linux version as release.yml.
+        os: [ubuntu-22.04, windows-latest]
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
