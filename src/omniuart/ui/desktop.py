@@ -15,15 +15,11 @@ TKINTER_MISSING_MESSAGE = (
 
 def tkinter_available() -> bool:
     """Whether the Tk bindings can be imported."""
-    import sys
-    if sys.modules.get("tkinter") is None:
-        return False
     try:
-        import importlib
-        importlib.import_module("tkinter")
-        return True
-    except (ImportError, ValueError, AttributeError, Exception):
+        import tkinter  # noqa: F401
+    except ImportError:
         return False
+    return True
 
 
 def launch_desktop_window(url: str = "", title: str = "OmniUART Desktop Workspace", width: int = 1280, height: int = 850) -> None:

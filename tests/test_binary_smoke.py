@@ -60,8 +60,13 @@ def test_compiled_binaries_smoke_execution(tmp_path):
     # 2. Verify omni-uart-web executable exists
     assert web_binary.exists(), f"Binary {web_binary} not found"
 
-    # 3. Verify omni-uart-desktop executable exists
+    # 3. Verify omni-uart-desktop executable starts
     assert desktop_binary.exists(), f"Binary {desktop_binary} not found"
+    # HEADLESS makes it build its window once and close.
+    res_desktop = subprocess.run(
+        [str(desktop_binary)], capture_output=True, text=True, timeout=120, env={**os.environ, "HEADLESS": "1"}
+    )
+    assert res_desktop.returncode == 0, res_desktop.stderr
 
     # 4. Verify omni-uart-simulator executable exists
     assert simulator_binary.exists(), f"Binary {simulator_binary} not found"

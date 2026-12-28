@@ -18,7 +18,7 @@ def test_package_version_matches_pyproject_toml():
 
     pyproject_version = data["project"]["version"]
     assert omniuart.__version__ == pyproject_version
-    assert omniuart.__version__ == "3.0.1"
+    assert omniuart.__version__ == "3.0.2"
 
 
 def test_cli_version_flag(capsys):

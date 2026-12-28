@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.2] - 2026-12-28
+
+### Fixed
+- The desktop app starts again on Windows and Linux. In 3.0.0 and 3.0.1 it stopped with a message that `tkinter` was not installed, even when it was.
+
 ## [3.0.1] - 2026-12-28
 
 ### Fixed
@@ -190,6 +195,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Initial release of OmniUART schema-driven protocol engine with interactive CLI, batch runner, and FastAPI Web UI.
 
-[Unreleased]: https://github.com/markbac/omni-uart/compare/v3.0.1...HEAD
+[Unreleased]: https://github.com/markbac/omni-uart/compare/v3.0.2...HEAD
+[3.0.2]: https://github.com/markbac/omni-uart/compare/v3.0.1...v3.0.2
 [3.0.1]: https://github.com/markbac/omni-uart/compare/v3.0.0...v3.0.1
 [3.0.0]: https://github.com/markbac/omni-uart/releases/tag/v3.0.0
