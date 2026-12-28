@@ -102,7 +102,8 @@ def build_parser() -> argparse.ArgumentParser:
     replay_parser.add_argument("session_file", help="Path to recorded .jsonl session file")
     replay_parser.add_argument("--speed", type=float, default=1.0, help="Playback speed multiplier (0 = max speed, default: 1.0)")
     replay_parser.add_argument("--port", "-P", help="Serial port to target (e.g. COM3, /dev/ttyUSB0, loop://)")
-    replay_parser.add_argument("--baudrate", "-b", type=int, default=115200, help="Baud rate (default: 115200)")
+    replay_parser.add_argument("--protocol", help="Protocol name or file whose serial settings (baud rate, byte size, parity, stop bits, flow control) to use on the port")
+    replay_parser.add_argument("--baudrate", "-b", type=int, help="Baud rate override (default: from --protocol, else 115200)")
     replay_parser.add_argument("--virtual", action="store_true", help="Target VirtualTransport instead of physical serial port")
 
     # 10. ui (Interactive Dynamic UI Launcher)
@@ -572,6 +573,7 @@ def _run(args: argparse.Namespace, catalog: CatalogManager) -> int:
         print(f"  Seed                   : {report.seed if report.seed is not None else 'random'}")
         print(f"  Total Vectors Executed : {report.total_vectors}")
         print(f"  Handled correctly      : {report.handled_count}")
+        print(f"  Refused valid requests : {report.refused_count} (counted as handled)")
         print(f"  Unexpectedly accepted  : {report.unexpected_count}")
         print(f"  Malformed responses    : {report.malformed_count}")
         print(f"  Hangs / Timeouts       : {report.hang_count}")
@@ -582,8 +584,8 @@ def _run(args: argparse.Namespace, catalog: CatalogManager) -> int:
         from omniuart.services import ReplayService
         speed_str = "max" if args.speed == 0 else f"{args.speed}x"
         print(f"Replaying session file: {args.session_file} (speed: {speed_str})...")
-        replayed = ReplayService().replay(
-            args.session_file, port=args.port, baudrate=args.baudrate, virtual=args.virtual, speed=args.speed
+        replayed = ReplayService(service).replay(
+            args.session_file, port=args.port, baudrate=args.baudrate, virtual=args.virtual, speed=args.speed, protocol=args.protocol
         )
         print(f"Replayed {replayed.frames_sent} frame(s), skipped {replayed.frames_skipped}.")
         if replayed.truncated:

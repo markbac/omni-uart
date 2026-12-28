@@ -20,7 +20,7 @@ from typing import Any, Callable, Collection, Dict, List, Mapping, Optional, Tup
 from omniuart.core.catalog import CatalogError, CatalogManager
 from omniuart.core.codec import CodecError, FrameCodec
 from omniuart.core.fuzzer import FuzzReport, ProtocolFuzzer
-from omniuart.core.models import CommandSafety, CommandSpec, ProtocolSpec, ScriptSpec, load_script
+from omniuart.core.models import CommandSafety, CommandSpec, ProtocolSpec, ScriptSpec, load_protocol, load_script
 from omniuart.core.recorder import SessionRecorder
 from omniuart.core.replayer import ReplayResult, SessionReplayer
 from omniuart.core.runner import ScriptResult, ScriptRunner, StepResult
@@ -401,6 +401,9 @@ class FuzzingService:
 class ReplayService:
     """Service for replaying recorded session logs."""
 
+    def __init__(self, catalog: Optional[CatalogService] = None) -> None:
+        self.catalog = catalog or CatalogService()
+
     def replay(
         self,
         session_file: str,
@@ -408,10 +411,21 @@ class ReplayService:
         baudrate: Optional[int] = None,
         virtual: bool = False,
         speed: float = 1.0,
+        protocol: Optional[str] = None,
     ) -> ReplayResult:
+        """Replay a log. ``protocol`` gives the serial settings of a real port; ``baudrate`` overrides its rate."""
+        config = None
+        if protocol:
+            try:
+                spec = load_protocol(Path(protocol)) if Path(protocol).is_file() else self.catalog.get_protocol(protocol)
+            except ServiceError:
+                raise
+            except Exception as exc:  # noqa: BLE001 - a malformed protocol file is reported, not raised raw
+                raise ServiceError(f"cannot load protocol '{protocol}': {exc}", ErrorKind.INVALID) from exc
+            config = spec.serial_config
         transport: AsyncTransport
         if port and not virtual:
-            transport = HardwareSerialTransport(port=port, baudrate=baudrate or 115200)
+            transport = HardwareSerialTransport(port=port, baudrate=baudrate or (config.baudrate if config else 115200), serial_config=config)
         else:
             transport = VirtualTransport(latency_ms=1.0)
 

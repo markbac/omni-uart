@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import ast
 import math
+import re
 import struct
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
@@ -539,7 +540,9 @@ def validate_fields(specs: Sequence[FieldSpec], values: Mapping[str, Any]) -> Op
 
 
 def default_value(spec: FieldSpec) -> Any:
-    """A valid placeholder value for a field: its declared default, else the smallest legal value."""
+    """A valid placeholder value for a field: its fixed value or declared default, else the smallest legal value."""
+    if spec.fixed is not None:
+        return spec.fixed
     if spec.default is not None:
         return spec.default
     if spec.type is FieldType.BOOL:
@@ -556,6 +559,32 @@ def default_value(spec: FieldSpec) -> Any:
     if spec.max is not None and value > spec.max:
         value = spec.max
     return int(value) if spec.type in _INT_FORMATS else float(value)
+
+
+def _text_pattern(spec: FieldSpec) -> str:
+    """A group that matches one parameter in a line of a text protocol."""
+    if spec.fixed is not None:
+        return f"({re.escape(str(spec.fixed))})"
+    if spec.type in _INT_FORMATS:
+        return r"([+-]?\d+)"
+    if spec.type in (FieldType.FLOAT32, FieldType.FLOAT64):
+        return r"([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)"
+    return "(.*?)"
+
+
+def _text_value(spec: FieldSpec, text: str) -> Any:
+    """The value of one parameter in a line of a text protocol; raises when its type cannot hold it."""
+    if spec.type in _INT_FORMATS:
+        encode_value(spec.model_copy(update={"min": None, "max": None, "options": None}), int(text))
+        return int(text)
+    if spec.type in (FieldType.FLOAT32, FieldType.FLOAT64):
+        return float(text)
+    if spec.type is FieldType.ENUM and spec.options:
+        if re.fullmatch(r"[+-]?\d+", text):
+            return int(text)
+        if text not in {str(k) for k in spec.options} | {str(v) for v in spec.options.values()}:
+            raise CodecError(f"'{spec.name}' value '{text}' is not a declared option")
+    return text
 
 
 class FrameCodec:
@@ -717,6 +746,58 @@ class FrameCodec:
         return (text + suffix).encode("utf-8")
 
     # ------------------------------------------------------------------ decode
+    def check_request(self, data: bytes) -> Tuple[Optional[CommandSpec], Optional[str]]:
+        """What a device that follows the protocol makes of one request: the command, and why it must refuse it.
+
+        The reason is ``None`` for a valid request. The command is ``None`` when it is not known.
+        """
+        if not self.is_binary:
+            return self._check_text_request(data)
+        frame = self.decode(data, direction="request")
+        cmd = self.spec.get_command(frame.name) if frame.name else None
+        if not frame.ok or cmd is None:
+            return cmd, frame.error or "unknown command"
+        if not frame.payload.startswith(self._fixed_prefix(cmd)):
+            return cmd, "a fixed parameter has another value"
+        return cmd, validate_fields(cmd.parameters, frame.fields)
+
+    def _check_text_request(self, data: bytes) -> Tuple[Optional[CommandSpec], Optional[str]]:
+        prefix, end = self.framing.prefix or "", self.line_terminator()
+        delimiter = self.framing.delimiter if self.framing.delimiter is not None else ","
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            return None, "not valid UTF-8 text"
+        if not text.startswith(prefix) or not text.endswith(end) or (end and text.count(end) != 1):
+            return None, "not one complete line"
+        body = text[len(prefix) : len(text) - len(end)]
+        known: Optional[CommandSpec] = None
+        problem = "unknown command"
+        for cmd in self.spec.commands:  # several commands may share an id, so one that fits is enough
+            if not body.startswith(str(cmd.id)):
+                continue
+            rest = body[len(str(cmd.id)) :]
+            if not cmd.parameters:
+                if not rest:
+                    return cmd, None
+                continue
+            if not rest.startswith(delimiter):
+                continue
+            # A text value may contain the delimiter, so match the whole line instead of splitting it.
+            pattern = re.escape(delimiter).join(_text_pattern(p) for p in cmd.parameters)
+            match = re.fullmatch(pattern, rest[len(delimiter) :], re.DOTALL)
+            reason: Optional[str] = "the parameters do not match"
+            if match:
+                try:
+                    values = {p.name: _text_value(p, v) for p, v in zip(cmd.parameters, match.groups(), strict=True)}
+                    reason = validate_fields(cmd.parameters, values)
+                except CodecError as exc:
+                    reason = str(exc)
+            if reason is None:
+                return cmd, None
+            known, problem = cmd, reason
+        return known, problem
+
     def decode(self, data: bytes, direction: str = "any") -> DecodedFrame:
         """Decode exactly one complete frame. ``direction`` is ``request``, ``response`` or ``any``."""
         frames, rest = self.extract_frames(data, direction=direction)

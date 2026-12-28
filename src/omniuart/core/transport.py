@@ -6,6 +6,7 @@ import abc
 import asyncio
 import logging
 import random
+import re
 import time
 from typing import Any, Callable, Dict, List, Optional
 
@@ -333,7 +334,7 @@ class VirtualTransport(AsyncTransport):
             if not frame.ok:
                 continue
             if not codec.is_binary:
-                out.extend(("OK" + codec.line_terminator()).encode("utf-8"))
+                out.extend(self._text_reply(codec, frame.raw))
                 continue
             if frame.message_id in self._rule_responses:
                 out.extend(self._rule_responses[frame.message_id])
@@ -348,6 +349,17 @@ class VirtualTransport(AsyncTransport):
                 out.extend(codec.encode_response(cmd))
         return bytes(out)
 
+
+    def _text_reply(self, codec: FrameCodec, line: bytes) -> bytes:
+        """``OK`` for a valid line. Otherwise ``ERROR`` if the protocol declares it as an error, else silence."""
+        assert self.protocol is not None
+        text = "OK"
+        if codec.check_request(line)[1] is not None:
+            text = "ERROR"
+            patterns = [p for c in self.protocol.commands if c.response for p in c.response.error_patterns]
+            if not any(re.search(p, text, re.MULTILINE) for p in patterns):
+                return b""
+        return (text + codec.line_terminator()).encode("utf-8")
 
     def _multipart_reply(self, codec: FrameCodec, cmd: Any, fields: Dict[str, Any]) -> bytes:
         """Answer one packet of a multipart write or read like a device would (#347)."""

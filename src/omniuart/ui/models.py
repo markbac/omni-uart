@@ -20,7 +20,7 @@ class SerialConnectRequest(BaseModel):
     rts: bool = True
     dtr: bool = True
     read_only: bool = Field(default=False, description="Refuse every command that is not marked safety: read_only")
-    protocol: Optional[str] = Field(default=None, description="Protocol the simulated device implements (required when port is 'virtual')")
+    protocol: Optional[str] = Field(default=None, description="Protocol whose byte size, parity, stop bits and flow control the port uses, or that the simulated device implements (required when port is 'virtual')")
 
 
 class TransferRequest(BaseModel):

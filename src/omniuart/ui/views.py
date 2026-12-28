@@ -37,6 +37,7 @@ _PAGE = """<!DOCTYPE html>
       background: var(--bg-color);
       color: var(--text);
     }
+    #linkSettings { font-size: 0.8rem; max-width: 22rem; }
     header {
       padding: 0.75rem 1.5rem;
       background: var(--card-bg);
@@ -165,6 +166,7 @@ _PAGE = """<!DOCTYPE html>
       </select>
       <label title="Refuse every command not marked safety: read_only"><input type="checkbox" id="readOnlyCheck"> Read-only</label>
       <button id="connectBtn" class="send-btn" onclick="toggleSerialConnect()">CONNECT</button>
+      <span id="linkSettings" role="status"></span>
     </div>
   </header>
 
@@ -229,6 +231,7 @@ _PAGE = """<!DOCTYPE html>
     let currentSpec = null;
     let ws = null;
     let isConnected = false;
+    let link = {};
     let plotData = [];
 
     function connectWebSocket() {
@@ -348,8 +351,25 @@ _PAGE = """<!DOCTYPE html>
       select.value = value;
     }
 
+    function serialText(baud, s) {
+      const flow = {hardware: " RTS/CTS", software: " XON/XOFF"}[s.flow_control.toLowerCase()] || "";
+      return `${baud} ${s.bytesize}${s.parity[0].toUpperCase()}${s.stopbits}${flow}`;
+    }
+
+    // An open link keeps its settings when another protocol is selected, so say when that protocol needs others.
+    function showLinkSettings() {
+      const label = document.getElementById("linkSettings");
+      const used = isConnected && !link.simulated ? serialText(link.baudrate, link) : "";
+      const config = currentSpec && currentSpec.serial_config;
+      const needed = used && config && link.protocol !== currentProtoId ? serialText(config.baudrate, config) : used;
+      label.textContent = used === needed ? used : `⚠ Port is open at ${used}, but this protocol uses ${needed}. Disconnect and connect again to change it.`;
+      label.style.color = used === needed ? "" : "#f59e0b";
+    }
+
     // The link belongs to the server, so a reloaded page shows the link that is already open.
     function showConnection(state) {
+      const openedFor = link.protocol, wasConnected = isConnected;
+      link = state;
       isConnected = state.connected;
       const btn = document.getElementById("connectBtn");
       btn.textContent = isConnected ? "DISCONNECT" : "CONNECT";
@@ -358,7 +378,11 @@ _PAGE = """<!DOCTYPE html>
         selectValue("portSelect", state.port, state.port);
         selectValue("baudSelect", state.baudrate, `${state.baudrate} bps`);
         document.getElementById("readOnlyCheck").checked = state.read_only;
+      } else if (wasConnected && openedFor !== currentProtoId && currentSpec && currentSpec.serial_config) {
+        const baud = currentSpec.serial_config.baudrate;  // the next link is for the protocol now selected
+        selectValue("baudSelect", baud, `${baud} bps`);
       }
+      showLinkSettings();
     }
 
     async function toggleSerialConnect() {
@@ -413,6 +437,7 @@ _PAGE = """<!DOCTYPE html>
 
       const baud = currentSpec.serial_config && currentSpec.serial_config.baudrate;
       if (baud && !isConnected) selectValue("baudSelect", baud, `${baud} bps`);
+      showLinkSettings();
       fillTelemetryFields();
       openDevice(currentSpec);
     }

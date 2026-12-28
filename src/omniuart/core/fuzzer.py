@@ -2,7 +2,8 @@
 
 Every vector is built with the protocol's :class:`FrameCodec` and its outcome is classified from what
 the device actually did. A device rejects an invalid request by staying silent or by sending one of the
-protocol's declared ``error_replies`` (a NAK). Silence on a valid request is a failure, and a liveness
+protocol's declared ``error_replies`` (a NAK), or in a text protocol a reply that matches a declared
+``error_patterns`` entry. Telemetry is not an answer to a request. Silence on a valid request is a failure, and a liveness
 probe after each rejected vector detects a device that locked up.
 """
 
@@ -11,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
+import re
 from itertools import zip_longest
 from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple
@@ -18,8 +20,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from pydantic import BaseModel, Field
 
 from omniuart.core.limits import get_limits
-from omniuart.core.codec import CodecError, FrameCodec, default_value, encode_value
-from omniuart.core.session import read_available
+from omniuart.core.codec import CodecError, DecodedFrame, FrameCodec, default_value, encode_value
 from omniuart.core.models import CommandSpec, FieldSpec, FieldType, ProtocolSpec
 from omniuart.core.transport import AsyncTransport
 
@@ -42,6 +43,7 @@ class FuzzOutcome(str, Enum):
     """Classification of what the device did with one fuzz vector."""
 
     ACCEPTED = "ACCEPTED"  # valid request answered with a valid response (or legitimately silent)
+    REFUSED = "REFUSED"  # valid request refused with a declared error reply, for example because the device is locked
     CORRECTLY_REJECTED = "CORRECTLY_REJECTED"  # invalid request ignored or refused with an error reply, device still alive
     UNEXPECTEDLY_ACCEPTED = "UNEXPECTEDLY_ACCEPTED"  # invalid request answered as if it were valid
     MALFORMED_RESPONSE = "MALFORMED_RESPONSE"  # device sent bytes that do not decode as a valid response
@@ -50,7 +52,10 @@ class FuzzOutcome(str, Enum):
     TRANSPORT_ERROR = "TRANSPORT_ERROR"  # the transport raised while writing or reading
 
 
-_HANDLED = {FuzzOutcome.ACCEPTED, FuzzOutcome.CORRECTLY_REJECTED}
+_QUIET_GAP_MS = 30  # silence that ends a reply
+_LONGEST_REPLY_MS = 5000  # how long a reply that has started may go on after the timeout
+
+_HANDLED = {FuzzOutcome.ACCEPTED, FuzzOutcome.REFUSED, FuzzOutcome.CORRECTLY_REJECTED}
 
 
 class FuzzVector(BaseModel):
@@ -71,6 +76,7 @@ class FuzzResult(BaseModel):
     response_bytes: bytes
     latency_ms: float
     detail: str = ""
+    telemetry: List[str] = Field(default_factory=list)  # names of telemetry frames that arrived; not an answer
 
 
 class FuzzReport(BaseModel):
@@ -87,8 +93,13 @@ class FuzzReport(BaseModel):
 
     @property
     def handled_count(self) -> int:
-        """Vectors the device dealt with correctly (accepted valid, or correctly rejected invalid)."""
+        """Vectors the device dealt with correctly: a valid one answered or cleanly refused, an invalid one rejected."""
         return self._count(*_HANDLED)
+
+    @property
+    def refused_count(self) -> int:
+        """Valid requests that the device refused with a declared error reply. They do not fail the campaign."""
+        return self._count(FuzzOutcome.REFUSED)
 
     @property
     def unexpected_count(self) -> int:
@@ -110,7 +121,9 @@ class FuzzReport(BaseModel):
 
     @property
     def passed(self) -> bool:
-        """True only when every vector was handled correctly."""
+        """True only when every vector was handled correctly and the device did not refuse every valid request."""
+        if self.refused_count and not self._count(FuzzOutcome.ACCEPTED):
+            return False
         return self.total_vectors > 0 and self.handled_count == self.total_vectors
 
 
@@ -175,7 +188,7 @@ class ProtocolFuzzer:
 
         # Out-of-bounds: push one bounded parameter just past its declared limit.
         for spec in cmd.parameters:
-            bad = self._out_of_range(spec)
+            bad = self._out_of_range(spec) if spec.fixed is None else None
             if bad is None:
                 continue
             oob = {**values, spec.name: bad}
@@ -199,17 +212,14 @@ class ProtocolFuzzer:
         if len(valid) > 1:
             vectors.append(FuzzVector(strategy="truncated_frame", command_name=cmd.name, params=values, raw_payload=valid[: max(1, len(valid) // 2)]))
 
-        # Random single-byte mutation; it only counts as a failure if the result is no longer a valid frame.
+        # Random single-byte mutation.
         mutated = bytearray(valid)
         mutated[self._rng.randrange(len(mutated))] ^= self._rng.randint(1, 255)
-        still_valid = self.codec.decode(bytes(mutated), direction="request").ok
-        vectors.append(
-            FuzzVector(strategy="random_mutation", command_name=cmd.name, params=values, raw_payload=bytes(mutated), expected_failure=not still_valid)
-        )
+        vectors.append(FuzzVector(strategy="random_mutation", command_name=cmd.name, params=values, raw_payload=bytes(mutated)))
 
         # Enum invalid value strategy: the highest value that fits the field but is not declared.
         for spec in cmd.parameters:
-            if spec.type is FieldType.ENUM and spec.options:
+            if spec.type is FieldType.ENUM and spec.options and spec.fixed is None:
                 undeclared = self._undeclared_enum_value(spec)
                 if undeclared is None:
                     continue
@@ -232,6 +242,9 @@ class ProtocolFuzzer:
             deleted = valid[:del_pos] + valid[del_pos + 2 :]
             vectors.append(FuzzVector(strategy="deletion_bytes", command_name=cmd.name, params=values, raw_payload=deleted))
 
+        # A mutation can leave a valid request, for example extra characters in a text parameter.
+        for vector in vectors[1:]:
+            vector.expected_failure = self.codec.check_request(vector.raw_payload)[1] is not None
         return vectors
 
     def select_vectors(self, max_vectors: int) -> List[FuzzVector]:
@@ -256,46 +269,82 @@ class ProtocolFuzzer:
                 continue
         return None
 
-    def _is_valid_response(self, data: bytes) -> bool:
+    def _replies(self, data: bytes) -> Tuple[List[DecodedFrame], List[str], bool]:
+        """``(frames that answer a request, names of telemetry frames, True if every byte decodes)``."""
         frames, rest = self.codec.extract_frames(data, direction="response")
-        return bool(frames) and not rest and all(f.ok for f in frames)
+        telemetry = [f.name or "" for f in frames if f.ok and f.kind == "telemetry"]
+        replies = [f for f in frames if not (f.ok and f.kind == "telemetry")]
+        return replies, telemetry, not rest and (bool(frames) or not data) and all(f.ok for f in frames)
 
-    def _is_refusal(self, data: bytes) -> bool:
-        """True if the device sent a declared error reply and no response to the request."""
-        frames, _ = self.codec.extract_frames(data, direction="response")
-        kinds = {f.kind for f in frames}
+    async def _exchange(self, transport: AsyncTransport, request: bytes, timeout_ms: int) -> bytes:
+        """Send ``request`` and read until an answer and a quiet gap, or until the time is up.
+
+        Telemetry is not an answer, and a device that sends it without a pause must not keep this reading.
+        """
+        loop = asyncio.get_running_loop()
+        await transport.write(request)
+        deadline = loop.time() + timeout_ms / 1000.0
+        data = rest = b""
+        answered = False
+        while True:
+            left_ms = int((deadline - loop.time()) * 1000)
+            if left_ms <= 0 and data and (not rest or left_ms < -_LONGEST_REPLY_MS):
+                break
+            chunk = await transport.read(size=1, timeout_ms=_QUIET_GAP_MS if answered or left_ms <= 0 else left_ms)
+            if not chunk:
+                break
+            data += chunk
+            frames, rest = self.codec.extract_frames(rest + chunk, direction="response")
+            answered = answered or any(not (f.ok and f.kind == "telemetry") for f in frames)
+        return data
+
+    def _is_refusal(self, cmd: Optional[CommandSpec], replies: List[DecodedFrame], data: bytes) -> bool:
+        """True if the device sent a declared error and no response to the request."""
+        if not self.codec.is_binary:
+            text = data.decode("utf-8", errors="replace").strip()
+            patterns = cmd.response.error_patterns if cmd is not None and cmd.response is not None else []
+            return any(re.search(p, text, re.MULTILINE) for p in patterns)
+        kinds = {f.kind for f in replies}
         return "error" in kinds and "response" not in kinds
 
     async def _run_vector(self, transport: AsyncTransport, vec: FuzzVector, timeout_ms: int, probe: Optional[Tuple[CommandSpec, bytes]]) -> FuzzResult:
         loop = asyncio.get_running_loop()
         start = loop.time()
-        cmd = self.spec.get_command(vec.command_name)
-        expects_response = cmd is not None and cmd.response is not None
+        # A mutation can turn the frame into a valid request for another command.
+        cmd = self.codec.check_request(vec.raw_payload)[0] or self.spec.get_command(vec.command_name)
+        expects_response = cmd is not None and cmd.response is not None and "ui:restarts" not in cmd.tags
         try:
-            await transport.write(vec.raw_payload)
-            resp = await read_available(transport, timeout_ms)
+            resp = await self._exchange(transport, vec.raw_payload, timeout_ms)
         except Exception as exc:  # noqa: BLE001 - any transport failure is a result, not a crash of the campaign
             return FuzzResult(vector=vec, status=FuzzOutcome.TRANSPORT_ERROR, response_bytes=b"", latency_ms=0.0, detail=f"{type(exc).__name__}: {exc}")
         latency = (loop.time() - start) * 1000.0
+        replies, telemetry, decodes = self._replies(resp)
+        refused = self._is_refusal(cmd, replies, resp)
 
-        if resp and not self._is_valid_response(resp):
-            return FuzzResult(vector=vec, status=FuzzOutcome.MALFORMED_RESPONSE, response_bytes=resp, latency_ms=latency, detail="response bytes do not decode")
-        if resp and vec.expected_failure and not self._is_refusal(resp):
-            return FuzzResult(vector=vec, status=FuzzOutcome.UNEXPECTEDLY_ACCEPTED, response_bytes=resp, latency_ms=latency, detail="invalid request was answered")
-        if not resp and not vec.expected_failure and expects_response:
-            return FuzzResult(vector=vec, status=FuzzOutcome.TIMEOUT, response_bytes=b"", latency_ms=latency, detail="valid request got no response")
+        def result(status: FuzzOutcome, detail: str = "", data: bytes = resp) -> FuzzResult:
+            return FuzzResult(vector=vec, status=status, response_bytes=data, latency_ms=latency, detail=detail, telemetry=telemetry)
 
-        status = FuzzOutcome.CORRECTLY_REJECTED if vec.expected_failure else FuzzOutcome.ACCEPTED
-        if vec.expected_failure and probe is not None:
+        if not decodes:
+            return result(FuzzOutcome.MALFORMED_RESPONSE, "response bytes do not decode")
+        if not vec.expected_failure:
+            if refused:
+                return result(FuzzOutcome.REFUSED, "valid request was refused with a declared error")
+            if not replies and expects_response:
+                return result(FuzzOutcome.TIMEOUT, "valid request got no response")
+            return result(FuzzOutcome.ACCEPTED)
+        if replies and not refused:
+            return result(FuzzOutcome.UNEXPECTEDLY_ACCEPTED, "invalid request was answered")
+        if probe is not None:
             probe_cmd, probe_frame = probe
             try:
-                await transport.write(probe_frame)
-                alive = await read_available(transport, timeout_ms)
+                alive = await self._exchange(transport, probe_frame, timeout_ms)
             except Exception as exc:  # noqa: BLE001
-                return FuzzResult(vector=vec, status=FuzzOutcome.TRANSPORT_ERROR, response_bytes=resp, latency_ms=latency, detail=f"probe failed: {exc}")
-            if not self._is_valid_response(alive):
-                return FuzzResult(vector=vec, status=FuzzOutcome.HANG, response_bytes=alive, latency_ms=latency, detail=f"device did not answer '{probe_cmd.name}' afterwards")
-        return FuzzResult(vector=vec, status=status, response_bytes=resp, latency_ms=latency)
+                return result(FuzzOutcome.TRANSPORT_ERROR, f"probe failed: {exc}")
+            answers, more, valid = self._replies(alive)
+            telemetry.extend(more)
+            if not answers or not valid:
+                return result(FuzzOutcome.HANG, f"device did not answer '{probe_cmd.name}' afterwards", alive)
+        return result(FuzzOutcome.CORRECTLY_REJECTED)
 
     async def run_campaign(self, transport: Optional[AsyncTransport] = None, max_vectors: int = 50, timeout_ms: int = 200) -> FuzzReport:
         """Run the campaign and return a report whose outcome counts add up to ``total_vectors``."""

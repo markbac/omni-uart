@@ -139,7 +139,7 @@ async def connect_serial(req: SerialConnectRequest) -> Dict[str, Any]:
             raise HTTPException(status_code=422, detail="The virtual device needs a valid 'protocol' to simulate.")
     consoles.connection_lost()  # values read over the previous link are no longer current
     try:
-        await connection.connect(req.port, req.baudrate, req.rts, req.dtr, req.read_only, serial_config)
+        await connection.connect(req.port, req.baudrate, req.rts, req.dtr, req.read_only, serial_config, req.protocol if serial_config else None)
     except Exception as exc:  # noqa: BLE001 - port missing, busy or not permitted
         raise HTTPException(status_code=400, detail=f"Cannot open port '{req.port}': {exc}") from exc
     return {"status": "success", "connection": connection.state()}
