@@ -445,6 +445,22 @@ def encode_fields(specs: Sequence[FieldSpec], values: Mapping[str, Any]) -> byte
 
 
 
+def _trailer_size(spec: FieldSpec, following: Sequence[Any]) -> int:
+    """Bytes taken by the fields after a variable-length one (a CRC, for example), which must all have a fixed size."""
+    total = 0
+    for unit in following:
+        if isinstance(unit, list):
+            total += _bit_group_size(unit)
+            continue
+        if unit.expression is not None:
+            continue
+        size = field_size(unit)
+        if size is None or unit.length_ref or unit.count_ref or unit.condition or unit.discriminator is not None or unit.offset is not None:
+            raise CodecError(f"Variable-length field '{spec.name}' may be followed only by fixed-size fields, not '{unit.name}'")
+        total += size
+    return total
+
+
 def decode_fields(specs: Sequence[FieldSpec], data: bytes) -> Dict[str, Any]:
     """Decode ``data`` as a sequence of fields. Trailing or missing bytes raise :class:`CodecError`."""
     return decode_fields_with_layout(specs, data)[0]
@@ -489,9 +505,9 @@ def decode_fields_with_layout(
             item_sz = field_size(item_spec) or 1
             size = int(out[spec.count_ref]) * item_sz
         elif size is None:
-            if index != len(units) - 1:
-                raise CodecError(f"Variable-length field '{spec.name}' must be the last field")
-            size = len(data) - pos
+            size = len(data) - pos - _trailer_size(spec, units[index + 1 :])
+            if size < 0:
+                raise CodecError(f"Payload too short for the fields after '{spec.name}' ({len(data) - pos} bytes left)")
 
         cur_pos = spec.offset if spec.offset is not None else pos
         if cur_pos + size > len(data):

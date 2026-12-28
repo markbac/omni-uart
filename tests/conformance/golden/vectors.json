@@ -1030,6 +1030,19 @@
    },
    "request": "7E 00 0F 17 00 01 01 01 01 00 00 00 00 00 00 00 41 41 79"
   },
+  "SetChannelATCommand": {
+   "decoded": {
+    "atCommand": "CH",
+    "frameId": 0,
+    "parameterValue": 0
+   },
+   "params": {
+    "atCommand": "CH",
+    "frameId": 0,
+    "parameterValue": 0
+   },
+   "request": "7E 00 05 08 00 43 48 00 74"
+  },
   "TransmitRequest": {
    "decoded": {
     "broadcastRadius": 0,

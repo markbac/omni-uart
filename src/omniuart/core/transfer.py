@@ -266,8 +266,8 @@ class ChunkingEngine:
     """Partitions arbitrary blobs into sequenced chunks (#245)."""
 
     @staticmethod
-    def chunk_data(data: bytes, chunk_size: int = 256) -> List[TransferChunk]:
-        """Split data into indexed chunks with offsets and CRC32."""
+    def chunk_data(data: bytes, chunk_size: int = 256, first_chunk_size: Optional[int] = None) -> List[TransferChunk]:
+        """Split data into indexed chunks with offsets and CRC32. The first chunk may have its own size."""
         if chunk_size <= 0:
             raise ValueError(f"chunk_size must be positive, got {chunk_size}")
 
@@ -291,7 +291,7 @@ class ChunkingEngine:
         offset = 0
         seq = 0
         while offset < total_len:
-            end = min(offset + chunk_size, total_len)
+            end = min(offset + (first_chunk_size if seq == 0 and first_chunk_size else chunk_size), total_len)
             chunk_bytes = data[offset:end]
             is_last = (end >= total_len)
             chunks.append(
@@ -505,6 +505,7 @@ class TransferManager:
         data: bytes,
         chunk_size: Optional[int] = None,
         window_size: int = 1,
+        first_chunk_size: Optional[int] = None,
     ) -> Tuple[bool, Optional[str]]:
         """Validate capabilities and initialize upload transfer (#244, #245)."""
         valid, err = self.capabilities.validate_file(metadata.file_name, metadata.file_type, len(data))
@@ -528,7 +529,7 @@ class TransferManager:
 
         self.metadata = metadata
         self._raw_data = data
-        self._chunks = ChunkingEngine.chunk_data(data, chunk_size=effective_chunk_size)
+        self._chunks = ChunkingEngine.chunk_data(data, chunk_size=effective_chunk_size, first_chunk_size=first_chunk_size)
         self._window_controller = SlidingWindowController(self._chunks, window_size=effective_window)
 
         self.state = TransferState.PREPARING

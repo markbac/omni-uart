@@ -100,10 +100,20 @@ def encode_layout(mp: MultipartSpec, layout: Sequence[FieldSpec], roles: Mapping
     return encode_fields(layout, values)
 
 
+# The most packets a read skips while the device finishes sending an earlier item.
+MAX_RESYNC_PACKETS = 256
+
+
+def packet_limit(mp: MultipartSpec, index: int) -> int:
+    """The most data bytes packet ``index`` can carry."""
+    return mp.max_data_first_packet if index == 0 and mp.max_data_first_packet else mp.max_data_per_packet
+
+
 def split(mp: MultipartSpec, data: bytes) -> List[Tuple[int, bytes]]:
     """``(offset, section)`` for every packet; an empty value is one packet with an empty section."""
     size = mp.max_data_per_packet
-    return [(off, data[off : off + size]) for off in range(0, len(data), size)] or [(0, b"")]
+    first = packet_limit(mp, 0)
+    return [(0, data[:first])] + [(off, data[off : off + size]) for off in range(first, len(data), size)]
 
 
 def build_packets(mp: MultipartSpec, layouts: MultipartPacketLayouts, data: bytes, message_id: int) -> List[bytes]:
@@ -217,8 +227,9 @@ class MultipartReassembler:
 
         if "data_length" in header and header["data_length"] != len(data):
             raise MultipartError(f"packet {index}: data length field says {header['data_length']} byte(s), the section has {len(data)}")
-        if len(data) > mp.max_data_per_packet:
-            raise MultipartError(f"packet {index}: {len(data)} data byte(s), over the {mp.max_data_per_packet}-byte packet limit")
+        limit = packet_limit(mp, index)
+        if len(data) > limit:
+            raise MultipartError(f"packet {index}: {len(data)} data byte(s), over the {limit}-byte packet limit")
         if "packet_crc" in header:
             assert mp.packet_crc is not None
             calc = crc_of(mp.packet_crc, data)
@@ -233,7 +244,7 @@ class MultipartReassembler:
             calc = crc_of(mp.message_crc, bytes(self.buffer))
             if calc != header["running_crc"]:
                 raise MultipartError(f"packet {index}: running CRC mismatch (received {header['running_crc']:#x}, calculated {calc:#x})")
-        self._last_short = len(data) < mp.max_data_per_packet
+        self._last_short = len(data) < limit
         packet = ReceivedPacket(index, offset, data, header)
         self.packets.append(packet)
         if self.packet_count is not None and self.index > self.packet_count:
@@ -387,6 +398,15 @@ class MultipartTransfer:
         """Stop before the next packet."""
         self._cancel.set()
 
+    def _is_leftover(self, body: bytes) -> bool:
+        """Whether ``body`` is a following packet of an earlier read that was not finished."""
+        assert self.mp.read is not None
+        try:
+            number = decode_packet(self.mp, self.mp.read.layout(1), body).get("packet_number")
+        except (MultipartError, CodecError):
+            return False
+        return number is not None and number != self.mp.first_packet_number
+
     def _configure(self) -> None:
         caps = self.manager.capabilities
         caps.max_chunk_size = self.mp.max_data_per_packet
@@ -430,7 +450,7 @@ class MultipartTransfer:
 
         self._configure()
         manager = self.manager
-        ok, err = manager.prepare_upload(TransferMetadata(file_name=self.command.name, total_size=len(data)), data, chunk_size=mp.max_data_per_packet)
+        ok, err = manager.prepare_upload(TransferMetadata(file_name=self.command.name, total_size=len(data)), data, chunk_size=mp.max_data_per_packet, first_chunk_size=packet_limit(mp, 0))
         if not ok:
             return self._fail(err or "cannot start the write", ExchangeStatus.INVALID_RESPONSE.value, 0, [])
         assert manager._window_controller is not None
@@ -447,8 +467,12 @@ class MultipartTransfer:
             for chunk in chunks:
                 if self._cancel.is_set():
                     return self._cancelled(sent, exchanges)
-                exchange = await session.send(self.command, {**own, mp.write.packet_param: packets[chunk.sequence_number]}, multipart=False)
+                request = {**own, mp.write.packet_param: packets[chunk.sequence_number]}
+                exchange = await session.send(self.command, request, multipart=False)
                 exchanges.append(exchange)
+                if mp.resync and chunk.sequence_number == 0 and exchange.status is ExchangeStatus.DEVICE_ERROR:
+                    exchange = await session.send(self.command, request, multipart=False)
+                    exchanges.append(exchange)
                 number = mp.first_packet_number + chunk.sequence_number
                 if exchange.ok:
                     sent += 1
@@ -486,6 +510,7 @@ class MultipartTransfer:
         manager = self.manager
         exchanges: List["Exchange"] = []
         retries = mp.retries if mp.read.packet_param is not None else 0  # without a packet number a repeat asks for the next one
+        leftovers = MAX_RESYNC_PACKETS if mp.resync else 0
         while not reasm.complete:
             if self._cancel.is_set():
                 return self._cancelled(reasm.index, exchanges)
@@ -500,6 +525,9 @@ class MultipartTransfer:
             raw = exchange.fields.get(mp.read.packet_field, "")
             try:
                 body = bytes.fromhex(raw) if isinstance(raw, str) else bytes(raw)
+                if leftovers > 0 and reasm.index == 0 and self._is_leftover(body):
+                    leftovers -= 1
+                    continue
                 packet = reasm.add(body)
             except (MultipartError, ValueError) as exc:
                 return self._fail(str(exc), ExchangeStatus.INVALID_RESPONSE.value, reasm.index, exchanges, bytes(reasm.buffer))

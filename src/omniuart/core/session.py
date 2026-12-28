@@ -89,6 +89,10 @@ class SessionState(str, Enum):
     ERROR = "error"
 
 
+# The longest the next request waits for a reply that is late.
+MAX_LATE_REPLY_MS = 1000
+
+
 @dataclass
 class SessionStatistics:
     """Telemetry and execution metrics for a session."""
@@ -254,6 +258,8 @@ class SerialSession:
         if self.recorder:
             tx_event = self.recorder.record("tx", request, command_name=cmd.name, command_id=cmd.id, decoded_fields=dict(params or {}))
         try:
+            await self._discard_stale(exchange)
+            start = loop.time()
             await self.transport.write(request)
             if cmd.response is None:
                 exchange.latency_ms = (loop.time() - start) * 1000.0
@@ -262,6 +268,8 @@ class SerialSession:
                 return exchange
             wait_ms = timeout_ms if timeout_ms is not None else cmd.response.timeout_ms
             await self._await_response(cmd, exchange, wait_ms, self._request_values(cmd, params), matcher or self.matcher)
+            if exchange.status is ExchangeStatus.TIMEOUT or (exchange.status is ExchangeStatus.INVALID_RESPONSE and exchange.response is None):
+                self.transport.late_reply_until = loop.time() + min(wait_ms, MAX_LATE_REPLY_MS) / 1000.0
         except Exception as exc:  # noqa: BLE001 - any link failure is reported on the exchange
             exchange.status = ExchangeStatus.TRANSPORT_ERROR
             exchange.error = f"{type(exc).__name__}: {exc}"
@@ -311,7 +319,31 @@ class SerialSession:
     @staticmethod
     def _request_values(cmd: CommandSpec, params: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
         given = params or {}
-        return {p.name: given.get(p.name, p.default) for p in cmd.parameters}
+        return {p.name: p.fixed if p.fixed is not None else given.get(p.name, p.default) for p in cmd.parameters}
+
+    async def _discard_stale(self, exchange: Exchange) -> None:
+        """Drop a reply to an earlier request, so it is not taken as the answer to this one.
+
+        Many protocols do not say in a reply which request it answers. After a timeout the reply may
+        still be on its way, so wait for it up to ``late_reply_until``, then drop what has arrived.
+        Telemetry that is waiting is not a reply: it is still reported.
+        """
+        if not self.codec.is_binary:
+            return
+        loop = asyncio.get_running_loop()
+        buf = b""
+        while True:
+            remaining_ms = int((self.transport.late_reply_until - loop.time()) * 1000)
+            chunk = await self.transport.read(size=1 if remaining_ms > 0 else 4096, timeout_ms=max(0, remaining_ms))
+            if not chunk:
+                break
+            frames, buf = self.codec.extract_frames(buf + chunk, direction="response")
+            for frame in frames:
+                if frame.ok and frame.kind == "telemetry":
+                    self._unsolicited(exchange, frame)
+                else:
+                    self.transport.late_reply_until = 0.0
+        self.transport.late_reply_until = 0.0
 
     def _matches(self, cmd: CommandSpec, values: Mapping[str, Any], frame: DecodedFrame, matcher: Optional[ResponseMatcher]) -> bool:
         if matcher is not None:

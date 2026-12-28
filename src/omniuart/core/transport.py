@@ -69,6 +69,10 @@ def _pin_key(pin: str) -> str:
 class AsyncTransport(abc.ABC):
     """Abstract Base Class for UART hardware and virtual transports."""
 
+    # Until when (event loop time) the reply to a request that timed out may still arrive. It is kept here
+    # because sessions come and go on one open link.
+    late_reply_until: float = 0.0
+
     @abc.abstractmethod
     async def open(self) -> None:
         """Open the transport interface."""

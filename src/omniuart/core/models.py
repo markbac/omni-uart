@@ -6,7 +6,7 @@ import json
 import logging
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Dict, List, Literal, Optional, Union
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -411,8 +411,13 @@ class MultipartSpec(BaseModel):
     # The logical name of the whole value in ``send``/``run`` parameters and the API.
     value_param: str = "data"
     max_data_per_packet: int = Field(gt=0)
+    # The first packet often has a longer header and so less room. Defaults to ``max_data_per_packet``.
+    max_data_first_packet: Optional[int] = Field(default=None, gt=0)
     first_packet_number: int = 0
     retries: int = Field(default=0, ge=0)
+    # For a device that stays in the middle of a transfer that was cancelled or failed: a refused first
+    # write packet is sent once more, and a read asks for packets until the device starts from the first.
+    resync: bool = False
     roles: Dict[str, str] = Field(default_factory=dict)
     message_crc: Optional[IntegritySpec] = None
     packet_crc: Optional[IntegritySpec] = None
@@ -467,6 +472,42 @@ class MultipartSpec(BaseModel):
         return self
 
 
+class BlockTransferSpec(BaseModel):
+    """A file or log moved with repeated ordinary commands, without packet headers.
+
+    ``write``: ``command`` is sent once per block with the block's byte offset in ``offset_param`` and
+    its data in ``data_param`` (a firmware image written to flash).
+
+    ``read``: ``size_command`` returns the total size and rewinds the device to the start, then every
+    reply to ``command`` carries the next part in ``data_field`` (a diagnostic log). A part has no
+    number, so a lost reply ends the read with an error and is never asked for again.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str
+    description: Optional[str] = None
+    direction: Literal["write", "read"]
+    command: str
+    block_size: Optional[int] = Field(default=None, gt=0)
+    offset_param: Optional[str] = "offset"
+    data_param: str = "data"
+    # Fill the last block up to ``block_size`` with this byte, for a device that accepts only full blocks.
+    pad: Optional[int] = Field(default=None, ge=0, le=255)
+    retries: int = Field(default=2, ge=0)
+    size_command: Optional[str] = None
+    size_field: str = "size"
+    data_field: str = "data"
+
+    @model_validator(mode="after")
+    def _check_direction(self) -> "BlockTransferSpec":
+        if self.direction == "write" and self.block_size is None:
+            raise ValueError(f"block transfer '{self.name}': a write needs block_size")
+        if self.direction == "read" and self.size_command is None:
+            raise ValueError(f"block transfer '{self.name}': a read needs size_command")
+        return self
+
+
 class ProtocolMeta(BaseModel):
     """Metadata block for a protocol definition."""
 
@@ -495,6 +536,41 @@ class ProtocolSpec(BaseModel):
     correlate: List[str] = Field(default_factory=list)
     # Items larger than one frame, carried as a sequence of packets of the same command (#347).
     multipart: List[MultipartSpec] = Field(default_factory=list)
+    # Files and logs moved with repeated ordinary commands (offset-addressed blocks, or consecutive parts).
+    block_transfers: List[BlockTransferSpec] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _check_block_transfers(self) -> "ProtocolSpec":
+        seen: set[str] = set()
+        for bt in self.block_transfers:
+            cmd = self.get_command(bt.command)
+            if cmd is None or cmd.response is None:
+                raise ValueError(f"block transfer '{bt.name}': command '{bt.command}' is not defined or has no response")
+            if bt.command in seen or self.multipart_for(cmd) is not None:
+                raise ValueError(f"command '{bt.command}' is used by more than one transfer")
+            seen.add(bt.command)
+            params = {p.name: p for p in cmd.parameters}
+            if bt.direction == "write":
+                for name in filter(None, (bt.offset_param, bt.data_param)):
+                    if name not in params:
+                        raise ValueError(f"block transfer '{bt.name}': command '{cmd.name}' has no '{name}' parameter")
+                carrier = params[bt.data_param]
+            else:
+                size = self.get_command(bt.size_command or "")
+                if size is None or size.response is None or bt.size_field not in {f.name for f in size.response.fields}:
+                    raise ValueError(f"block transfer '{bt.name}': size_command must be a command with a '{bt.size_field}' response field")
+                found = next((f for f in cmd.response.fields if f.name == bt.data_field), None)
+                if found is None:
+                    raise ValueError(f"block transfer '{bt.name}': command '{cmd.name}' has no '{bt.data_field}' response field")
+                carrier = found
+            if carrier.type is not FieldType.BYTES:
+                raise ValueError(f"block transfer '{bt.name}': '{carrier.name}' must be of type bytes")
+        return self
+
+    def block_transfer_for(self, cmd: Union[str, CommandSpec]) -> Optional[BlockTransferSpec]:
+        """The block transfer that ``cmd`` carries, if any."""
+        name = cmd.name if isinstance(cmd, CommandSpec) else cmd
+        return next((bt for bt in self.block_transfers if bt.command == name), None)
 
     @model_validator(mode="after")
     def _check_multipart(self) -> "ProtocolSpec":

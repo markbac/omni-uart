@@ -1,6 +1,119 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
+    "BlockTransferSpec": {
+      "additionalProperties": false,
+      "description": "A file or log moved with repeated ordinary commands, without packet headers.\n\n``write``: ``command`` is sent once per block with the block's byte offset in ``offset_param`` and\nits data in ``data_param`` (a firmware image written to flash).\n\n``read``: ``size_command`` returns the total size and rewinds the device to the start, then every\nreply to ``command`` carries the next part in ``data_field`` (a diagnostic log). A part has no\nnumber, so a lost reply ends the read with an error and is never asked for again.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Description"
+        },
+        "direction": {
+          "enum": [
+            "write",
+            "read"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "command": {
+          "title": "Command",
+          "type": "string"
+        },
+        "block_size": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Block Size"
+        },
+        "offset_param": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": "offset",
+          "title": "Offset Param"
+        },
+        "data_param": {
+          "default": "data",
+          "title": "Data Param",
+          "type": "string"
+        },
+        "pad": {
+          "anyOf": [
+            {
+              "maximum": 255,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pad"
+        },
+        "retries": {
+          "default": 2,
+          "minimum": 0,
+          "title": "Retries",
+          "type": "integer"
+        },
+        "size_command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Size Command"
+        },
+        "size_field": {
+          "default": "size",
+          "title": "Size Field",
+          "type": "string"
+        },
+        "data_field": {
+          "default": "data",
+          "title": "Data Field",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "direction",
+        "command"
+      ],
+      "title": "BlockTransferSpec",
+      "type": "object"
+    },
     "CommandIdSpec": {
       "additionalProperties": false,
       "description": "Opcode/Command ID field descriptor.",
@@ -825,6 +938,19 @@
           "title": "Max Data Per Packet",
           "type": "integer"
         },
+        "max_data_first_packet": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Data First Packet"
+        },
         "first_packet_number": {
           "default": 0,
           "title": "First Packet Number",
@@ -835,6 +961,11 @@
           "minimum": 0,
           "title": "Retries",
           "type": "integer"
+        },
+        "resync": {
+          "default": false,
+          "title": "Resync",
+          "type": "boolean"
         },
         "roles": {
           "additionalProperties": {
@@ -1201,6 +1332,13 @@
         "$ref": "#/$defs/MultipartSpec"
       },
       "title": "Multipart",
+      "type": "array"
+    },
+    "block_transfers": {
+      "items": {
+        "$ref": "#/$defs/BlockTransferSpec"
+      },
+      "title": "Block Transfers",
       "type": "array"
     }
   },

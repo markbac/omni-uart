@@ -39,9 +39,9 @@ Distributed as **standalone executables** for Windows and Linux—no Python inst
 
 These show the bundled `BinarySensorNode` example on the simulated device, with sample readings.
 
-**Web UI, commands**: a form for every command in the protocol, with the raw and decoded response.
+**Web UI, Device page**: a row for every item in the protocol, with its value and *Read* and *Write* buttons.
 
-![Web UI commands page with forms and decoded responses for three commands](docs/images/web-command-catalog.png)
+![Web UI Device page with items in groups, their values, and Read and Write buttons](docs/images/web-device-page.png)
 
 **Web UI, Telemetry Plotter**: a live chart of a decoded field.
 

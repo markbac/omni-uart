@@ -25,6 +25,14 @@ When a protocol is loaded, the client inspects each command's parameter list and
 
 [[CAPTION:Table]] Schema-to-UI control mapping.
 
+### 2.1 Device page
+
+The *Device* page (`omniuart.ui.device_page`) shows items instead of commands. A read and a write of the same thing (`get_x` and `set_x`) become one row with a plain name, one data box and *Read* and *Write* buttons. The result is under the box: the value for a read, *OK* for a write, or the reason in plain words. Multipart items and block transfers show progress and can be cancelled. A command that changes the device asks "Are you sure?" first.
+
+A bar above every page shows the device's identity and clock, and the *Display* page shows the device's own screen and buttons. The protocol selects the commands for these with reserved tags: see section 5.4 of the protocol schema specification.
+
+Text from a protocol file or a device is only ever put in the page with `textContent`, never as markup.
+
 ---
 
 ## 3. UI Component Layout & Comms Panel Architecture
