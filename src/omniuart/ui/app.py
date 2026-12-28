@@ -8,6 +8,7 @@ from typing import AsyncIterator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from omniuart import __version__
 from omniuart.ui.routes import connection, router
 from omniuart.ui.security import LOOPBACK_ORIGIN_REGEX, LocalOnlyMiddleware
 
@@ -20,7 +21,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await connection.disconnect()
 
 
-app = FastAPI(title="OmniUART Dynamic Web UI", version="2.0.0", lifespan=lifespan)
+app = FastAPI(title="OmniUART Dynamic Web UI", version=__version__, lifespan=lifespan)
 
 # CORS for loopback origins on any port (the UI is served from the same origin, so this is only
 # for local tools); LocalOnlyMiddleware additionally guards Host and Origin, including WebSockets.

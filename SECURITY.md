@@ -6,8 +6,8 @@ The following versions of OmniUART receive active security updates and patch mai
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 2.0.x   | :white_check_mark: |
-| < 2.0.0 | :x:                |
+| 3.0.x   | :white_check_mark: |
+| < 3.0.0 | :x:                |
 
 ## Security Controls & Architecture
 
