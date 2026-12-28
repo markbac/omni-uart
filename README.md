@@ -35,6 +35,28 @@ Distributed as **standalone executables** for Windows and Linux—no Python inst
 
 ---
 
+## Screenshots
+
+These show the bundled `BinarySensorNode` example on the simulated device, with sample readings.
+
+**Web UI, commands**: a form for every command in the protocol, with the raw and decoded response.
+
+![Web UI commands page with forms and decoded responses for three commands](docs/images/web-command-catalog.png)
+
+**Web UI, Telemetry Plotter**: a live chart of a decoded field.
+
+![Web UI Telemetry Plotter with a line chart of temperature](docs/images/web-telemetry-plotter.png)
+
+**Web UI designer**: builds a device console from the commands and telemetry fields of the protocol.
+
+![UI designer with a command list, sensor gauges and a sampling control](docs/images/web-ui-designer.png)
+
+**Desktop app, Comms Streamer**: the raw bytes and decoded fields of each frame sent and received.
+
+![Desktop app Comms Streamer with raw hexadecimal and decoded frames](docs/images/desktop-comms-streamer.png)
+
+---
+
 ## Documentation Directory
 
 | Document | Purpose |
