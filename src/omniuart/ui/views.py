@@ -431,23 +431,33 @@ def get_index_html() -> str:
         });
       });
 
-      function buildHtml(node, prefix = "") {
-        let html = "";
+      // Protocol text is only ever set as text, so markup in a protocol file cannot run.
+      function buildNodes(node, prefix = "") {
+        const nodes = [];
         for (const k in node) {
           if (k === "_cmds") continue;
           const fullPath = prefix ? `${prefix}/${k}` : k;
-          const cmdCount = node[k]._cmds.length;
-          html += `
-            <div class="tree-node">
-              <span class="tree-item" onclick="filterByTagPath('${fullPath}')">📁 <strong>${k}</strong> (${cmdCount})</span>
-              ${buildHtml(node[k], fullPath)}
-            </div>
-          `;
+          const div = document.createElement("div");
+          div.className = "tree-node";
+          const item = document.createElement("span");
+          item.className = "tree-item";
+          const label = document.createElement("strong");
+          label.textContent = k;
+          item.append("📁 ", label, ` (${node[k]._cmds.length})`);
+          item.addEventListener("click", () => filterByTagPath(fullPath));
+          div.append(item, ...buildNodes(node[k], fullPath));
+          nodes.push(div);
         }
-        return html;
+        return nodes;
       }
 
-      treeContainer.innerHTML = buildHtml(tree) || "<div>No tag hierarchy detected</div>";
+      const nodes = buildNodes(tree);
+      if (nodes.length === 0) {
+        const empty = document.createElement("div");
+        empty.textContent = "No tag hierarchy detected";
+        nodes.push(empty);
+      }
+      treeContainer.replaceChildren(...nodes);
     }
 
     function filterByTagPath(tagPath) {
@@ -466,18 +476,22 @@ def get_index_html() -> str:
     }
 
     function getDiscriminatorBadge(cmd) {
-      let badge = "";
+      let text = "";
       if (cmd.parameters) {
         const disc = cmd.parameters.find(p => p.role === "discriminator" || p.constValue !== undefined);
         if (disc) {
           const val = disc.constValue !== undefined ? disc.constValue : disc.default;
-          badge = `<span class="badge-disc">Opcode: ${disc.name}=${val}</span>`;
+          text = `Opcode: ${disc.name}=${val}`;
         }
       }
-      if (!badge && cmd.id !== undefined) {
+      if (!text && cmd.id !== undefined) {
         const cmdIdStr = typeof cmd.id === 'number' ? `0x${cmd.id.toString(16).toUpperCase().padStart(2, '0')}` : cmd.id;
-        badge = `<span class="badge-disc">ID: ${cmdIdStr}</span>`;
+        text = `ID: ${cmdIdStr}`;
       }
+      if (!text) return null;
+      const badge = document.createElement("span");
+      badge.className = "badge-disc";
+      badge.textContent = text;
       return badge;
     }
 
@@ -488,39 +502,81 @@ def get_index_html() -> str:
       commands.forEach(cmd => {
         const div = document.createElement("div");
         div.className = "card";
-        const discBadge = getDiscriminatorBadge(cmd);
-        div.innerHTML = `
-          <div class="card-accordion-header">
-            <h4 style="margin:0;">${cmd.name} ${discBadge}</h4>
-            <span>▼</span>
-          </div>
-          <p style="font-size:0.9rem; color:#94a3b8;">${cmd.description || ''}</p>
-          <div class="cmd-form" id="form-${containerId}-${cmd.name}">
-            ${cmd.parameters.map(p => renderFormField(p)).join('')}
-            <button class="send-btn" onclick="sendCommand('${cmd.name}', 'form-${containerId}-${cmd.name}', 'resp-${containerId}-${cmd.name}')">SEND COMMAND</button>
-          </div>
-          <pre class="response-box" id="resp-${containerId}-${cmd.name}">Response payload...</pre>
-        `;
+
+        const header = document.createElement("div");
+        header.className = "card-accordion-header";
+        const title = document.createElement("h4");
+        title.style.margin = "0";
+        title.append(`${cmd.name} `);
+        const badge = getDiscriminatorBadge(cmd);
+        if (badge) title.append(badge);
+        const arrow = document.createElement("span");
+        arrow.textContent = "▼";
+        header.append(title, arrow);
+
+        const description = document.createElement("p");
+        description.style.fontSize = "0.9rem";
+        description.style.color = "#94a3b8";
+        description.textContent = cmd.description || "";
+
+        const respBox = document.createElement("pre");
+        respBox.className = "response-box";
+        respBox.textContent = "Response payload...";
+
+        const form = document.createElement("div");
+        form.className = "cmd-form";
+        const button = document.createElement("button");
+        button.className = "send-btn";
+        button.textContent = "SEND COMMAND";
+        button.addEventListener("click", () => sendCommand(cmd.name, form, respBox));
+        form.append(...cmd.parameters.map(p => renderFormField(p)), button);
+
+        div.append(header, description, form, respBox);
         container.appendChild(div);
       });
     }
 
     function renderFormField(p) {
+      const label = document.createElement("label");
       if (p.options) {
-        const optsHtml = Object.entries(p.options).map(([k, v]) => `<option value="${k}">${k}: ${v}</option>`).join('');
-        return `<label>${p.name} (${p.type}): <select name="${p.name}">${optsHtml}</select></label>`;
-      } else if (p.type === 'bool') {
-        return `<label style="display:flex; align-items:center; gap:8px;">${p.name}: <input type="checkbox" name="${p.name}" ${p.default ? 'checked' : ''}></label>`;
-      } else if (p.min !== null && p.max !== null && p.min !== undefined && p.max !== undefined) {
-        return `<label>${p.name} [${p.min}..${p.max}] ${p.unit || ''}: <input type="range" name="${p.name}" min="${p.min}" max="${p.max}" value="${p.default || p.min}" oninput="this.nextElementSibling.value=this.value"> <output>${p.default || p.min}</output></label>`;
-      } else {
-        return `<label>${p.name} (${p.type}${p.unit ? ' ' + p.unit : ''}): <input type="text" name="${p.name}" value="${p.default !== null && p.default !== undefined ? p.default : ''}"></label>`;
+        const select = document.createElement("select");
+        select.name = p.name;
+        Object.entries(p.options).forEach(([k, v]) => {
+          const option = document.createElement("option");
+          option.value = k;
+          option.textContent = `${k}: ${v}`;
+          select.append(option);
+        });
+        label.append(`${p.name} (${p.type}): `, select);
+        return label;
       }
+      const input = document.createElement("input");
+      input.name = p.name;
+      if (p.type === 'bool') {
+        label.style.display = "flex";
+        label.style.alignItems = "center";
+        label.style.gap = "8px";
+        input.type = "checkbox";
+        input.checked = Boolean(p.default);
+        label.append(`${p.name}: `, input);
+      } else if (p.min !== null && p.max !== null && p.min !== undefined && p.max !== undefined) {
+        const output = document.createElement("output");
+        input.type = "range";
+        input.min = p.min;
+        input.max = p.max;
+        input.value = p.default || p.min;
+        output.textContent = p.default || p.min;
+        input.addEventListener("input", () => { output.textContent = input.value; });
+        label.append(`${p.name} [${p.min}..${p.max}] ${p.unit || ''}: `, input, " ", output);
+      } else {
+        input.type = "text";
+        input.value = p.default !== null && p.default !== undefined ? p.default : "";
+        label.append(`${p.name} (${p.type}${p.unit ? ' ' + p.unit : ''}): `, input);
+      }
+      return label;
     }
 
-    async function sendCommand(cmdName, formId, respId) {
-      const form = document.getElementById(formId);
-      const respBox = document.getElementById(respId);
+    async function sendCommand(cmdName, form, respBox) {
       const inputs = form.querySelectorAll("input, select");
       const params = {};
       inputs.forEach(i => {
