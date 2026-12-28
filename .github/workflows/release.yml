@@ -50,7 +50,8 @@ jobs:
         include:
           - os: windows-latest
             archive_name: omni-uart-windows-amd64.zip
-          - os: ubuntu-latest
+          # Linux programs need the glibc of the build machine or newer, so build on an old one.
+          - os: ubuntu-22.04
             archive_name: omni-uart-linux-amd64.tar.gz
     steps:
       - name: Checkout repository
