@@ -7,6 +7,7 @@ import time
 import pytest
 
 tk = pytest.importorskip("tkinter")
+from tkinter import ttk  # noqa: E402
 from omniuart.core.catalog import CatalogManager  # noqa: E402
 from omniuart.core.models import CommandSafety, ProtocolSpec  # noqa: E402
 from omniuart.core.transport import list_available_ports  # noqa: E402
@@ -67,6 +68,13 @@ def _connect_virtual(app) -> None:
     app.toolbar.port_var.set("virtual")
     app.toolbar._toggle_connection()
     _wait(app, lambda: app.toolbar.is_connected)
+
+
+@pytest.mark.parametrize("state", [("readonly",), ("readonly", "focus")])
+def test_readonly_dropdowns_use_the_dark_field(app, state) -> None:
+    style = ttk.Style(app)
+    assert str(style.lookup("TCombobox", "fieldbackground", state)) == "#1e293b"
+    assert str(style.lookup("TCombobox", "foreground", state)) == "#f8fafc"
 
 
 def test_desktop_app_initialization(app) -> None:
