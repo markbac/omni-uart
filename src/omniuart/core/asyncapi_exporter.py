@@ -157,13 +157,14 @@ def export_asyncapi_dict(spec: ProtocolSpec) -> Dict[str, Any]:
             "serial_link": {
                 "url": f"serial://tty/{spec.serial_config.baudrate}",
                 "protocol": "serial",
-                "description": f"Physical UART Transport ({spec.serial_config.baudrate} bps, {bytesize}N{stopbits})",
+                "description": f"Physical UART Transport ({spec.serial_config.baudrate} bps, {spec.serial_config.summary})",
                 "bindings": {
                     "serial": {
                         "baudRate": spec.serial_config.baudrate,
                         "dataBits": bytesize,
                         "parity": str(parity),
                         "stopBits": stopbits,
+                        **({"flowControl": spec.serial_config.flow_control} if spec.serial_config.flow_control != "none" else {}),
                         "framingType": spec.framing.type.value,
                         "integrity": integrity_alg,
                     }

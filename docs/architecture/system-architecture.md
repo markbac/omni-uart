@@ -102,7 +102,6 @@ flowchart TD
 - **Kit & Sequence Adapters**:
   - `kit_adapter.py`: Converts standard `uart-interface-schema-kit` AsyncAPI protocol definitions into internal `ProtocolSpec` data models.
   - `sequence_adapter.py`: Converts sequence files into `ScriptSpec` models.
-- **Security Policy**: Strictly enforces G460 protocol exclusion across all directory scanners.
 
 ### 3.2 Core Codec & CRC Engine (`omniuart.core.crc` & `omniuart.core.models`)
 - **Pydantic v2 Specifications**: Validates protocol framing rules, preambles, variable-length headers, footers, command parameters, and expected response payloads.
@@ -134,7 +133,7 @@ flowchart TD
 
 ### 3.7 Device UI & Dynamic Dashboard Generator (`omniuart.dashboard_generator`)
 - **Semantic Tag Compilation**: Parses protocol annotations (`tab:<name>`, `fieldset:<name>`, `action:get`, `action:set`, `widget:lcd_matrix`) into structured `DeviceUISpec` models.
-- **Standalone Win32 Dashboards**: Compiles complete single-page interactive HTML control panels (e.g. for G460 smart device configuration) with responsive tabs, paired register buttons, and live matrix displays.
+- **Standalone Win32 Dashboards**: Compiles complete single-page interactive HTML control panels with responsive tabs, paired register buttons, and live matrix displays.
 
 ### 3.8 AsyncAPI 2.6.0 Exporter (`omniuart.core.asyncapi_exporter`)
 - **Event Mesh Interoperability**: Translates internal `ProtocolSpec` definitions into AsyncAPI 2.6.0 documents.

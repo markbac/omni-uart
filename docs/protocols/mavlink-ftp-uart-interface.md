@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: MAVLink FTP
 
 **Version**: `MAVLink v1/v2 FILE_TRANSFER_PROTOCOL (msg 110)`  
-**Physical Layer**: `115200 bps, 8N1.0`  
+**Physical Layer**: `115200 bps, 8N1`  
 **Framing**: `binary`  
 **Integrity Algorithm**: `custom`  
 
@@ -51,7 +51,7 @@ File transfer nested inside a normal MAVLink message: every FTP packet, of whate
 
 ## Device-Initiated Messages
 
-#### `FTP_Ack` (Message ID: `0x80`) - Every burst-read data packet is this same message, distinguished only by offset (where this chunk goes) and burstComplete (whether more are coming) -- there is no separate 'initial'/'follow-on' message name the way G460 or XMODEM have.
+#### `FTP_Ack` (Message ID: `0x80`) - Every burst-read data packet is this same message, distinguished only by offset (where this chunk goes) and burstComplete (whether more are coming) -- there is no separate 'initial'/'follow-on' message name the way XMODEM has.
 
 | Field Name | Type | Unit |
 | :--- | :--- | :--- |
@@ -101,7 +101,7 @@ servers:
   serial_link:
     url: serial://tty/115200
     protocol: serial
-    description: Physical UART Transport (115200 bps, 8N1.0)
+    description: Physical UART Transport (115200 bps, 8N1)
     bindings:
       serial:
         baudRate: 115200
@@ -136,8 +136,7 @@ channels:
       summary: 'Unsolicited telemetry message FTP_Ack (ID: 0x80)'
       description: Every burst-read data packet is this same message, distinguished
         only by offset (where this chunk goes) and burstComplete (whether more are
-        coming) -- there is no separate 'initial'/'follow-on' message name the way
-        G460 or XMODEM have.
+        coming) -- there is no separate 'initial'/'follow-on' message name the way XMODEM has.
       message:
         name: FTP_Ack_Telemetry_Message
         title: FTP_Ack Telemetry
@@ -285,8 +284,7 @@ components:
           contentEncoding: base64
       description: Every burst-read data packet is this same message, distinguished
         only by offset (where this chunk goes) and burstComplete (whether more are
-        coming) -- there is no separate 'initial'/'follow-on' message name the way
-        G460 or XMODEM have.
+        coming) -- there is no separate 'initial'/'follow-on' message name the way XMODEM has.
     FTP_Nak_Telemetry:
       type: object
       properties:

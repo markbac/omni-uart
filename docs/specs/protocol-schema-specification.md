@@ -94,13 +94,21 @@ telemetry: []
 | Field | Type | Default | Permitted Values |
 | :--- | :--- | :--- | :--- |
 | `baudrate` | integer | `115200` | Any positive integer. Rates outside the common set (1200 to 921600, plus 250000) log a warning but are accepted. |
-| `bytesize` | integer | `8` | `5`, `6`, `7`, `8`. |
+| `bytesize` | integer | `8` | `5`, `6`, `7`, `8`, `9`. A PC serial port has at most 8, so a protocol with 9 can be described but not opened. |
 | `parity` | string | `"none"` | `"none"`, `"even"`, `"odd"`, `"mark"`, `"space"`. |
 | `stopbits` | number | `1` | `1`, `1.5`, `2`. |
 | `flow_control`| string | `"none"` | `"none"`, `"hardware"` (RTS/CTS), `"software"` (XON/XOFF). |
-| `timeout_ms` | integer | `1000` | Response timeout in milliseconds. |
+| `timeout_ms` | integer | `1000` | Response timeout in milliseconds, for each response that does not set its own `timeout_ms`. |
+| `rs485_rts_mode` | boolean | `false` | `true` switches RTS on while sending and off again after the last character. It drives the transmit enable of an RS-485 adapter. |
+| `rs485_turnaround_ms` | number | `0` | The wait after RTS goes on, and again before it goes off. |
 
 [[CAPTION:Table]] Serial port default parameters.
+
+Any other value is an error when the protocol loads. RTS has one use at a time, so `rs485_rts_mode` cannot be combined with hardware flow control.
+
+With flow control, the device can stop the host from sending. A write fails when the device still refuses data 5 seconds after the time the bytes need on the line. The error names the cause: CTS off, or XOFF received.
+
+XON/XOFF uses the bytes `0x11` and `0x13`, which the port removes from the data. A protocol that combines it with binary framing logs a warning.
 
 ### 3.3 `framing`
 OmniUART supports two primary framing modes: **`binary`** and **`delimited`** (ASCII/text).
@@ -329,7 +337,7 @@ Some devices have one read command and one write command, and address every valu
 
 ### 5.4 UI Tags & Dashboard Generation
 Commands can include semantic tags to drive auto-generated Win32 and web dashboards:
-- `tab:<name>`: Organizes commands into dedicated tabbed panels (e.g. `tab:display`, `tab:voss`).
+- `tab:<name>`: Organizes commands into dedicated tabbed panels (e.g. `tab:display`, `tab:settings`).
 - `fieldset:<name>`: Groups related registers within a panel into titled group boxes.
 - `action:get` / `action:set`: Marks paired register access, rendering compact adjacent `[Get]` and `[Set]` buttons.
 - `widget:lcd_matrix`: Signals a segmented 16x2 green matrix character display widget for visual previewing.

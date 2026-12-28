@@ -193,7 +193,7 @@ def _serial(doc: Mapping[str, Any], top: Mapping[str, Any], report: ImportReport
         if "baudRate" in binding:
             report.warn(f"servers.{name}", f"no {EXTENSION}.serial; serial settings taken from the serial binding")
             out: Dict[str, Any] = {"baudrate": binding["baudRate"]}
-            for src, dst in (("dataBits", "bytesize"), ("parity", "parity"), ("stopBits", "stopbits")):
+            for src, dst in (("dataBits", "bytesize"), ("parity", "parity"), ("stopBits", "stopbits"), ("flowControl", "flow_control")):
                 if src in binding:
                     out[dst] = binding[src]
             return out

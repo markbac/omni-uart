@@ -37,6 +37,8 @@ class ConnectionManager:
         self.rts = True
         self.dtr = True
         self.read_only = False
+        self.serial_config: Optional[SerialConfig] = None
+        self.protocol: Optional[str] = None  # the protocol whose serial settings the link uses
         self.lock = asyncio.Lock()
         self._multipart_devices: Dict[str, Any] = {}
         self._simulated: Dict[str, Any] = {}
@@ -46,6 +48,8 @@ class ConnectionManager:
         return self.virtual or (self.transport is not None and self.transport.is_open)
 
     def state(self) -> Dict[str, Any]:
+        """The link and the settings it was opened with. Selecting another protocol does not change them."""
+        used = self.serial_config or SerialConfig(baudrate=self.baudrate)
         return {
             "connected": self.connected,
             "port": self.port,
@@ -54,24 +58,38 @@ class ConnectionManager:
             "dtr": self.dtr,
             "read_only": self.read_only,
             "simulated": self.virtual,
+            "protocol": self.protocol,
+            "bytesize": used.bytesize,
+            "parity": used.parity,
+            "stopbits": used.stopbits,
+            "flow_control": used.flow_control,
+            "rs485_rts_mode": used.rs485_rts_mode,
         }
 
-    async def connect(self, port: str, baudrate: int, rts: bool, dtr: bool, read_only: bool = False, serial_config: Optional[SerialConfig] = None) -> None:
-        """Open ``port`` (replacing any open link). Raises on failure and leaves the manager disconnected (#326)."""
+    async def connect(
+        self,
+        port: str,
+        baudrate: int,
+        rts: bool,
+        dtr: bool,
+        read_only: bool = False,
+        serial_config: Optional[SerialConfig] = None,
+        protocol: Optional[str] = None,
+    ) -> None:
+        """Open ``port`` (replacing any open link). Raises on failure and leaves the manager disconnected (#326).
+
+        ``serial_config`` gives the byte size, parity, stop bits and flow control; ``baudrate`` overrides its rate (#360).
+        """
         async with self.lock:
             await self._disconnect_unlocked()
             if port == VIRTUAL_PORT:
                 self.virtual = True
             else:
-                transport = HardwareSerialTransport(port, baudrate=baudrate, serial_config=serial_config)
+                transport = HardwareSerialTransport(port, baudrate=baudrate, serial_config=serial_config, rts=rts, dtr=dtr)
                 await transport.open()  # raises if the port does not exist or cannot be opened
-                try:
-                    await transport.set_pin_state("rts", rts)
-                    await transport.set_pin_state("dtr", dtr)
-                except Exception:  # noqa: BLE001 - not every port or URL handler supports modem lines
-                    pass
                 self.transport = transport
             self.port, self.baudrate, self.rts, self.dtr, self.read_only = port, baudrate, rts, dtr, read_only
+            self.serial_config, self.protocol = serial_config, protocol
 
     async def disconnect(self) -> None:
         """Close the open link taking self.lock to avoid interrupting active requests (#326)."""
@@ -87,6 +105,7 @@ class ConnectionManager:
         self.virtual = False
         self.port = None
         self.read_only = False
+        self.serial_config = self.protocol = None
         self._multipart_devices.clear()
         self._simulated.clear()
 

@@ -86,12 +86,11 @@ class MultiSensorDevice:
         """The bytes the sensor sends back for ``request``."""
         out = bytearray()
         for frame in self.codec.extract_frames(request, direction="request")[0]:
-            if not frame.ok:
-                continue  # a damaged request gets no answer
             cmd = self.spec.get_command(frame.name or "")
-            if cmd is None:
-                out += self.codec.encode_message(UNKNOWN_ITEM, b"")
-                continue
+            if not frame.ok or cmd is None:
+                if frame.message_id is not None and frame.integrity_received == frame.integrity_calculated:
+                    out += self.codec.encode_message(BAD_VALUE if cmd else UNKNOWN_ITEM, b"")
+                continue  # a damaged request gets no answer
             out += self._report()
             try:
                 out += self._answer(cmd, frame.fields)

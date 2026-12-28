@@ -7,6 +7,7 @@ decoded answer, so the CLI, script runner, web API and desktop GUI all behave id
 from __future__ import annotations
 
 import asyncio
+import math
 import itertools
 import re
 from dataclasses import dataclass, field
@@ -71,7 +72,11 @@ class Exchange:
 
 
 async def read_available(transport: AsyncTransport, timeout_ms: int, gap_ms: int = 30) -> bytes:
-    """Read whatever the device sends: wait ``timeout_ms`` for the first byte, then until a quiet gap."""
+    """Read whatever the device sends: wait ``timeout_ms`` for the first byte, then until a quiet gap.
+
+    On a slow line the gap is longer: at 300 baud one character takes more than 30 ms.
+    """
+    gap_ms = max(gap_ms, math.ceil(4 * transport.char_ms))
     data = bytearray(await transport.read(size=1, timeout_ms=timeout_ms))
     while data:
         more = await transport.read(size=1, timeout_ms=gap_ms)

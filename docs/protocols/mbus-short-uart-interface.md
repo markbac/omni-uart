@@ -1,14 +1,14 @@
 # Hardware Protocol Specification: M-Bus (EN 13757-2/3), short frame
 
 **Version**: `EN 13757-2`  
-**Physical Layer**: `300 bps, 8N1.0`  
+**Physical Layer**: `2400 bps, 8E1`  
 **Framing**: `delimited`  
 **Integrity Algorithm**: `sum8`  
 
 > 📄 **AsyncAPI Artifacts**: Download [AsyncAPI 2.6.0 YAML](asyncapi/mbus-short-uart-interface.yaml) | View [Interactive AsyncAPI HTML Docs](asyncapi/mbus-short-uart-interface.html)
 
 ## Description
-Utility meter readout bus. 8E1 -- even parity, a format neither G460 nor any earlier test used -- at one of several fixed baud rates the spec enumerates (300/600/1200/2400/4800/9600).
+Utility meter readout bus. 8E1 -- even parity, a format no earlier test used -- at one of several fixed baud rates the spec enumerates (300/600/1200/2400/4800/9600).
 
 ## Command Catalog & Message Signatures
 
@@ -28,17 +28,16 @@ asyncapi: 2.6.0
 info:
   title: M-Bus (EN 13757-2/3), short frame
   version: EN 13757-2
-  description: Utility meter readout bus. 8E1 -- even parity, a format neither G460
-    nor any earlier test used -- at one of several fixed baud rates the spec enumerates
+  description: Utility meter readout bus. 8E1 -- even parity, a format no earlier test used -- at one of several fixed baud rates the spec enumerates
     (300/600/1200/2400/4800/9600).
 servers:
   serial_link:
-    url: serial://tty/300
+    url: serial://tty/2400
     protocol: serial
-    description: Physical UART Transport (300 bps, 8N1.0)
+    description: Physical UART Transport (2400 bps, 8E1)
     bindings:
       serial:
-        baudRate: 300
+        baudRate: 2400
         dataBits: 8
         parity: even
         stopBits: 1.0

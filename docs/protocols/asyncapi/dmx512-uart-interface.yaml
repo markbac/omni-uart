@@ -9,7 +9,7 @@ servers:
   serial_link:
     url: serial://tty/250000
     protocol: serial
-    description: Physical UART Transport (250000 bps, 8N2.0)
+    description: Physical UART Transport (250000 bps, 8N2)
     bindings:
       serial:
         baudRate: 250000

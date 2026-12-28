@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: SCPI (Standard Commands for Programmable Instruments) over RS-232
 
 **Version**: `SCPI-99 / IEEE 488.2`  
-**Physical Layer**: `9600 bps, 8N1.0`  
+**Physical Layer**: `9600 bps, 8N1`  
 **Framing**: `delimited`  
 **Integrity Algorithm**: `none`  
 
@@ -67,7 +67,7 @@ servers:
   serial_link:
     url: serial://tty/9600
     protocol: serial
-    description: Physical UART Transport (9600 bps, 8N1.0)
+    description: Physical UART Transport (9600 bps, 8N1)
     bindings:
       serial:
         baudRate: 9600

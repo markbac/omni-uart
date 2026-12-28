@@ -33,6 +33,7 @@ servers:
 - **`dataBits`** *(integer)*: Bit count per frame character (5–9).
 - **`parity`** *(string)*: Parity checking (`none`, `even`, `odd`, `mark`, `space`).
 - **`stopBits`** *(number)*: Stop bit configuration (1, 1.5, 2).
+- **`flowControl`** *(string)*: `hardware` or `software`. Left out when there is no flow control.
 - **`framingType`** *(string)*: Protocol framing mode (`binary` or `ascii`).
 - **`integrity`** *(string)*: CRC or checksum algorithm identifier (`crc16_modbus`, `crc32`, `checksum8`, `none`).
 

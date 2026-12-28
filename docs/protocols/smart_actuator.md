@@ -2,7 +2,7 @@
 
 **Version**: `2.0.0`  
 **Author**: Motion Control Systems  
-**Physical Layer**: `921600 bps, 8N1.0`  
+**Physical Layer**: `921600 bps, 8N1 RTS/CTS`  
 **Framing**: `binary`  
 **Integrity Algorithm**: `crc32`  
 
@@ -45,7 +45,7 @@ servers:
   serial_link:
     url: serial://tty/921600
     protocol: serial
-    description: Physical UART Transport (921600 bps, 8N1.0)
+    description: Physical UART Transport (921600 bps, 8N1 RTS/CTS)
     bindings:
       serial:
         baudRate: 921600

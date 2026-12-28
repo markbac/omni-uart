@@ -96,6 +96,7 @@ Runs a 50-vector mutation campaign built from the protocol. Each command gets a 
 | Outcome | Meaning |
 | :--- | :--- |
 | `ACCEPTED` | A valid request was answered with a valid response. |
+| `REFUSED` | A valid request was refused with a declared error reply, for example because the device is locked. |
 | `CORRECTLY_REJECTED` | An invalid request was ignored, or refused with a declared error reply, and the device still answered a valid probe afterwards. |
 | `UNEXPECTEDLY_ACCEPTED` | An invalid request was answered as if it were valid. |
 | `MALFORMED_RESPONSE` | The device sent bytes that do not decode as a valid response. |
@@ -103,13 +104,19 @@ Runs a 50-vector mutation campaign built from the protocol. Each command gets a 
 | `HANG` | The device stopped answering valid requests after this vector. |
 | `TRANSPORT_ERROR` | The transport failed while writing or reading. |
 
-A device rejects an invalid request by staying silent or by sending one of the protocol's `error_replies` (a NAK). Declare those replies in the protocol, otherwise a NAK is reported as `MALFORMED_RESPONSE`. A serial port is opened with the protocol's byte size, parity, stop bits and flow control. The command exits with status 0 only when every vector was handled correctly (`ACCEPTED` or `CORRECTLY_REJECTED`), and 1 otherwise.
+A device rejects an invalid request by staying silent or by sending one of the protocol's `error_replies` (a NAK). In a text protocol, a reply that matches one of the command's `error_patterns` is a refusal. Declare both in the protocol. Otherwise a NAK is reported as `MALFORMED_RESPONSE`, and a text error on an invalid request as `UNEXPECTEDLY_ACCEPTED`. Telemetry is not an answer to a request: it is ignored, and listed in the result.
+
+A mutation can still leave a valid request, such as extra characters in a text value. The fuzzer checks each mutated request against the protocol and expects a refusal only when it breaks a rule. The simulated device applies the same rules. For an invalid line in a text protocol it sends `ERROR` when the protocol declares that as an error, and otherwise stays silent.
+
+ A serial port is opened with the protocol's byte size, parity, stop bits and flow control. The command exits with status 0 only when every vector was handled correctly (`ACCEPTED`, `REFUSED` or `CORRECTLY_REJECTED`), and 1 otherwise. `REFUSED` does not fail the campaign, unless the device refused every valid request: then nothing was tested.
 
 #### 6. `replay`: Session Replay Engine
 ```bash
 omni-uart replay session_log.jsonl --speed 2.0
 ```
 Replays previously recorded `.jsonl` serial transactions back onto physical hardware or virtual loopback transports at 2.0x playback speed.
+
+A log does not hold the serial settings. Name the protocol with `--protocol` to open `--port` with its baud rate, byte size, parity, stop bits and flow control. `--baudrate` overrides the rate. Without `--protocol` the port opens at 115200 baud, 8 data bits, no parity and 1 stop bit.
 
 #### 7. `lint` & `convert`: Protocol Linter & Converter
 ```bash

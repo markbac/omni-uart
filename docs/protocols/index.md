@@ -68,7 +68,7 @@ Below is the complete catalog of auto-discovered hardware UART protocols with de
 - **AsyncAPI**: [YAML Spec](asyncapi/iot_multi_sensor.yaml) | [Interactive HTML Viewer](asyncapi/iot_multi_sensor.html)
 
 ### [SAE J1708](j1708-uart-interface.md) (vJ1708)
-- **Description**: Heavy-vehicle diagnostic multi-drop bus. Fixed 9600 8N1 -- no parity at all, unlike M-Bus's 8E1 or G460's default -- a third distinct combination across the protocols tried so far.
+- **Description**: Heavy-vehicle diagnostic multi-drop bus. Fixed 9600 8N1 -- no parity at all, unlike M-Bus's 8E1 -- a distinct combination across the protocols tried so far.
 - **Framing**: `DELIMITED` | **Baudrate**: `9600 bps` | **Commands**: `1`
 - **AsyncAPI**: [YAML Spec](asyncapi/j1708-uart-interface.yaml) | [Interactive HTML Viewer](asyncapi/j1708-uart-interface.html)
 
@@ -93,7 +93,7 @@ Below is the complete catalog of auto-discovered hardware UART protocols with de
 - **AsyncAPI**: [YAML Spec](asyncapi/mbus-long-uart-interface.yaml) | [Interactive HTML Viewer](asyncapi/mbus-long-uart-interface.html)
 
 ### [M-Bus (EN 13757-2/3), short frame](mbus-short-uart-interface.md) (vEN 13757-2)
-- **Description**: Utility meter readout bus. 8E1 -- even parity, a format neither G460 nor any earlier test used -- at one of several fixed baud rates the spec enumerates (300/600/1200/2400/4800/9600).
+- **Description**: Utility meter readout bus. 8E1 -- even parity, a format no earlier test used -- at one of several fixed baud rates the spec enumerates (300/600/1200/2400/4800/9600).
 - **Framing**: `DELIMITED` | **Baudrate**: `300 bps` | **Commands**: `1`
 - **AsyncAPI**: [YAML Spec](asyncapi/mbus-short-uart-interface.yaml) | [Interactive HTML Viewer](asyncapi/mbus-short-uart-interface.html)
 

@@ -1,7 +1,7 @@
 # Hardware Protocol Specification: u-blox UBX
 
 **Version**: `34`  
-**Physical Layer**: `4800 bps, 8N1.0`  
+**Physical Layer**: `9600 bps, 8N1`  
 **Framing**: `binary`  
 **Integrity Algorithm**: `fletcher16`  
 
@@ -147,12 +147,12 @@ info:
     and the length field -- before the length-counted region, unlike MAVLink's after.
 servers:
   serial_link:
-    url: serial://tty/4800
+    url: serial://tty/9600
     protocol: serial
-    description: Physical UART Transport (4800 bps, 8N1.0)
+    description: Physical UART Transport (9600 bps, 8N1)
     bindings:
       serial:
-        baudRate: 4800
+        baudRate: 9600
         dataBits: 8
         parity: none
         stopBits: 1.0
